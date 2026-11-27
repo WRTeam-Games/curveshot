@@ -21,6 +21,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   mocktail: ^1.0.5
+  shared_preferences_platform_interface: ^2.4.2
   very_good_analysis: ^11.0.0
 
 flutter:
@@ -28,6 +29,10 @@ flutter:
   assets:
     - assets/branding/
     - assets/audio/
+  fonts:
+    - family: Orbitron
+      fonts:
+        - asset: assets/fonts/Orbitron-Variable.ttf
 
 flutter_launcher_icons:
   image_path: assets/branding/logo.png

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 ThemeData buildTheme() {
   final base = ThemeData(
     brightness: Brightness.dark,
+    fontFamily: 'Orbitron',
     colorScheme: const ColorScheme.dark(
       primary: Palette.cyan,
       secondary: Palette.magenta,

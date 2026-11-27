@@ -7,11 +7,14 @@ Every third-party package, font, sound and image used by CurveShot, with its lic
 | Asset | Source | Licence |
 |---|---|---|
 | App logo and icons (`assets/branding/`) | Supplied by WRTeam Games [placeholder: say who made it and with which tool] | [placeholder: confirm licence] |
-| All in-game graphics | Drawn in code (vector shapes), no image files | MIT |
+| All in-game graphics (bullet, stickmen, props, obstacles, effects, backgrounds) | Drawn in code with vector shapes, no image files | MIT |
+| Gameplay GIF (`media/gameplay.gif`) | Rendered from the game itself | MIT |
 
 ## Fonts
 
-None bundled yet. The game currently uses the platform default font.
+| Font | Source | Licence |
+|---|---|---|
+| Orbitron (variable, `assets/fonts/Orbitron-Variable.ttf`) | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/orbitron), by The Orbitron Project Authors | SIL Open Font License 1.1 (`assets/fonts/Orbitron-OFL.txt`) |
 
 ## Audio
 
@@ -35,6 +38,7 @@ None bundled yet. The game currently uses the platform default font.
 |---|---|---|
 | [flutter_test](https://api.flutter.dev/flutter/flutter_test/) | Tests | BSD-3-Clause |
 | [flame_test](https://pub.dev/packages/flame_test) | Game tests | MIT |
+| [shared_preferences_platform_interface](https://pub.dev/packages/shared_preferences_platform_interface) | In-memory storage for leaderboard tests | BSD-3-Clause |
 | [mocktail](https://pub.dev/packages/mocktail) | Test mocks | MIT |
 | [very_good_analysis](https://pub.dev/packages/very_good_analysis) | Lint rules | MIT |
 | [flutter_launcher_icons](https://pub.dev/packages/flutter_launcher_icons) | Generates app icons from the logo | MIT |

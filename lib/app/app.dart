@@ -1,8 +1,12 @@
 import 'dart:async';
 
 import 'package:curveshot/app/theme.dart';
+import 'package:curveshot/data/settings/settings_notifier.dart';
 import 'package:curveshot/services/audio_service.dart';
 import 'package:curveshot/ui/screens/game_screen.dart';
+import 'package:curveshot/ui/screens/leaderboard_screen.dart';
+import 'package:curveshot/ui/screens/settings_screen.dart';
+import 'package:curveshot/ui/screens/staff_screen.dart';
 import 'package:curveshot/ui/screens/title_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -49,7 +53,15 @@ class _CurveShotAppState extends ConsumerState<CurveShotApp> {
     _audioStarted = true;
     HardwareKeyboard.instance.removeHandler(_onKey);
     final audio = ref.read(audioServiceProvider);
-    unawaited(audio.start().then((_) => audio.startMusic()));
+    unawaited(
+      audio.start().then((_) async {
+        final settings = await ref.read(settingsProvider.future);
+        audio
+          ..setMusicVolume(settings.musicVolume)
+          ..setSfxVolume(settings.sfxVolume)
+          ..startMusic();
+      }),
+    );
   }
 
   @override
@@ -66,6 +78,9 @@ class _CurveShotAppState extends ConsumerState<CurveShotApp> {
       onGenerateRoute: (settings) {
         final page = switch (settings.name) {
           GameScreen.routeName => const GameScreen(),
+          LeaderboardScreen.routeName => const LeaderboardScreen(),
+          SettingsScreen.routeName => const SettingsScreen(),
+          StaffScreen.routeName => const StaffScreen(),
           _ => const TitleScreen(),
         };
         return PageRouteBuilder<void>(
