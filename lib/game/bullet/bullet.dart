@@ -6,7 +6,7 @@ import 'package:curveshot/game/curveshot_game.dart';
 import 'package:flame/components.dart';
 
 /// Draws the bullet at its interpolated sim position. Holds no rules.
-class Bullet extends Component with HasGameReference<CurveshotGame> {
+class Bullet extends Component with HasGameReference<CurveShotGame> {
   /// Creates the bullet renderer.
   new() : super(priority: 30);
 
@@ -66,7 +66,10 @@ class Bullet extends Component with HasGameReference<CurveshotGame> {
 
   @override
   void render(Canvas canvas) {
-    final body = game.run.bullet;
+    final run = game.run;
+    // Blink while invulnerable after losing a shield.
+    if (run.invulnerable > 0 && (run.invulnerable * 12).floor().isOdd) return;
+    final body = run.bullet;
     final alpha = game.alpha;
     final x = body.renderX(alpha);
     final y = body.renderY(alpha);

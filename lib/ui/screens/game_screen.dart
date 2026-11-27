@@ -1,6 +1,8 @@
 import 'package:curveshot/app/palette.dart';
 import 'package:curveshot/game/curveshot_game.dart';
 import 'package:curveshot/services/audio_service.dart';
+import 'package:curveshot/ui/overlays/run_over_overlay.dart';
+import 'package:curveshot/ui/widgets/hud.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,9 +20,16 @@ class GameScreen extends ConsumerStatefulWidget {
 }
 
 class _GameScreenState extends ConsumerState<GameScreen> {
-  late final CurveshotGame _game = CurveshotGame(
-    audio: ref.read(audioServiceProvider),
-  );
+  late CurveShotGame _game = _newGame();
+  int _runId = 0;
+
+  CurveShotGame _newGame() =>
+      CurveShotGame(audio: ref.read(audioServiceProvider));
+
+  void _playAgain() => setState(() {
+    _runId++;
+    _game = _newGame();
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +37,20 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       backgroundColor: Palette.night,
       body: Stack(
         children: [
-          Positioned.fill(child: GameWidget<CurveshotGame>(game: _game)),
+          Positioned.fill(
+            child: GameWidget<CurveShotGame>(
+              key: ValueKey(_runId),
+              game: _game,
+              overlayBuilderMap: {
+                CurveShotGame.runOverOverlay: (context, game) => RunOverOverlay(
+                  game: game,
+                  onPlayAgain: _playAgain,
+                  onTitle: () => Navigator.of(context).maybePop(),
+                ),
+              },
+            ),
+          ),
+          Hud(key: ValueKey('hud$_runId'), game: _game),
           SafeArea(
             child: Align(
               alignment: Alignment.topLeft,

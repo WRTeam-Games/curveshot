@@ -121,6 +121,185 @@ abstract final class GameTuning {
   static const double sparkLife = 0.35;
 
   // ---------------------------------------------------------------------------
+  // Collision
+  // ---------------------------------------------------------------------------
+
+  /// Capsule core starts this far behind the bullet centre.
+  static const double bulletBackExtent = bulletHalfLength;
+
+  /// Capsule core ends this far ahead of the bullet centre (the nose).
+  static const double bulletFrontExtent = bulletHalfLength + 8;
+
+  /// Furthest any part of the bullet reaches from its centre.
+  static const double bulletReach = bulletFrontExtent + bulletRadius;
+
+  /// Bullet is pushed back this far when it hits an obstacle.
+  static const double knockback = 70;
+
+  /// Hit-stop on losing a shield, in seconds.
+  static const double shieldHitStop = 0.06;
+
+  // ---------------------------------------------------------------------------
+  // Level generation
+  // ---------------------------------------------------------------------------
+
+  /// Width of one chunk: about 1.5 screens at 16:9.
+  static const double chunkWidth = 1920;
+
+  /// Chunks kept generated ahead of the one the bullet is in.
+  static const int chunksAhead = 2;
+
+  /// A chunk is recycled once its end is this far behind the bullet.
+  static const double chunkReleaseBehind = 1400;
+
+  /// Width of the empty runway at the start of every run.
+  static const double runwayWidth = 1600;
+
+  /// Shortest and longest pattern segment.
+  static const double segmentMinWidth = 620;
+
+  /// Longest pattern segment.
+  static const double segmentMaxWidth = 920;
+
+  /// Width of the breathers placed around a newly introduced pattern.
+  static const double introBreatherWidth = 420;
+
+  /// A breather is forced after this many pattern segments in a row.
+  static const int segmentsPerBreather = 5;
+
+  /// Safe-path flips are at least this far apart, in seconds.
+  static const double minFlipInterval = 0.32;
+
+  /// Safe-path flips are at most this far apart, in seconds.
+  static const double maxFlipInterval = 1.1;
+
+  /// Chance that a safe-path flip comes quickly after the last one, so the
+  /// path weaves through the middle of the corridor instead of always
+  /// sweeping from floor to ceiling.
+  static const double quickFlipChance = 0.55;
+
+  /// Longest gap for a quick flip, in seconds.
+  static const double quickFlipMax = 0.5;
+
+  /// Gap between the safe path and any obstacle at the start of a run,
+  /// measured past the bullet's reach.
+  static const double startClearance = 120;
+
+  /// Smallest gap ever allowed. This floor is what "playable" means.
+  static const double minClearance = 30;
+
+  /// Meters over which clearance shrinks from start to minimum.
+  static const double clearanceRampMeters = 1500;
+
+  /// Meters over which speed rises to [maxSpeed].
+  static const double speedRampMeters = 1800;
+
+  /// Obstacle density at the start, 0 to 1.
+  static const double startDensity = 0.35;
+
+  /// Meters over which density approaches 1. It keeps rising after the
+  /// speed cap.
+  static const double densityRampMeters = 1400;
+
+  // ---------------------------------------------------------------------------
+  // Patterns: distance (m) at which each one first appears, and its weight.
+  // ---------------------------------------------------------------------------
+
+  /// Spike rows.
+  static const double spikesFrom = 0;
+
+  /// Walls with a gap.
+  static const double wallsFrom = 40;
+
+  /// Narrowing tunnel.
+  static const double tunnelFrom = 110;
+
+  /// Spinning cogs.
+  static const double cogsFrom = 190;
+
+  /// Saws on rails.
+  static const double sawsFrom = 280;
+
+  /// Moving pillars.
+  static const double pillarsFrom = 380;
+
+  /// Relative pick weight of spike rows.
+  static const double spikesWeight = 1;
+
+  /// Relative pick weight of walls.
+  static const double wallsWeight = 1.1;
+
+  /// Relative pick weight of tunnels.
+  static const double tunnelWeight = 0.7;
+
+  /// Relative pick weight of cogs.
+  static const double cogsWeight = 0.9;
+
+  /// Relative pick weight of saws.
+  static const double sawsWeight = 0.9;
+
+  /// Relative pick weight of pillars.
+  static const double pillarsWeight = 0.9;
+
+  // ---------------------------------------------------------------------------
+  // Obstacle sizes
+  // ---------------------------------------------------------------------------
+
+  /// Width of one spike.
+  static const double spikeWidth = 36;
+
+  /// Spike height range.
+  static const double spikeMinHeight = 38;
+
+  /// Spike height range.
+  static const double spikeMaxHeight = 70;
+
+  /// Wall thickness range.
+  static const double wallMinThickness = 34;
+
+  /// Wall thickness range.
+  static const double wallMaxThickness = 60;
+
+  /// Width of one tunnel block.
+  static const double tunnelBlockWidth = 64;
+
+  /// Extra room at the mouth of a tunnel, shrinking to zero at its end.
+  static const double tunnelMouthExtra = 170;
+
+  /// Cog radius range.
+  static const double cogMinRadius = 34;
+
+  /// Cog radius range.
+  static const double cogMaxRadius = 62;
+
+  /// Cog spin range in radians/s.
+  static const double cogMaxSpin = 2.6;
+
+  /// Saw radius range.
+  static const double sawMinRadius = 28;
+
+  /// Saw radius range.
+  static const double sawMaxRadius = 44;
+
+  /// Saw rail length range.
+  static const double sawMinRail = 120;
+
+  /// Saw rail length range.
+  static const double sawMaxRail = 280;
+
+  /// Pillar width.
+  static const double pillarWidth = 58;
+
+  /// Pillar travel (amplitude) range.
+  static const double pillarMinTravel = 40;
+
+  /// Pillar travel (amplitude) range.
+  static const double pillarMaxTravel = 130;
+
+  /// Smallest pillar height at the low point of its motion.
+  static const double pillarMinHeight = 24;
+
+  // ---------------------------------------------------------------------------
   // Run rules
   // ---------------------------------------------------------------------------
 

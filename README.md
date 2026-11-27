@@ -1,8 +1,8 @@
-# Curveshot
+# CurveShot
 
-Curveshot is a one-button arcade mini game made for people walking up to a Cloud9 booth at an event. You are a bullet flying through a neon corridor. Tap to flip gravity: the bullet keeps its speed and curves smoothly up or down, riding the floor or the ceiling. A run is short, anyone understands the control in seconds, and every score goes on a leaderboard stored on the device.
+CurveShot is a one-button arcade mini game made for people walking up to a Cloud9 booth at an event. You are a bullet flying through a neon corridor. Tap to flip gravity: the bullet keeps its speed and curves smoothly up or down, riding the floor or the ceiling. A run is short, anyone understands the control in seconds, and every score goes on a leaderboard stored on the device.
 
-> Status: early development. The core flight (gravity flip, smooth curves, floor and ceiling sliding, trail) is playable on an empty corridor. Obstacles, enemies, scoring and the leaderboard are next.
+> Status: early development. The flight, the endless self-generating level (spikes, walls, tunnels, cogs, saws, moving pillars), the speed ramp and shields are playable. Enemies, scoring and the leaderboard are next.
 
 **Hosted build:** [placeholder: itch.io link]
 
@@ -13,6 +13,12 @@ Curveshot is a one-button arcade mini game made for people walking up to a Cloud
 | Action | Input |
 |---|---|
 | Flip gravity | Tap, mouse click, Space, W, Up arrow, or gamepad A |
+
+The run is endless. Hitting an obstacle costs one of 3 shields; losing the last one ends the run.
+
+## How the level is generated
+
+The level builds itself in chunks about 1.5 screens wide, from a seed (the same seed always gives the same level). For each chunk the generator first flies a simulated bullet through it with the real physics code and a human-like tapping rhythm. That flight is the *safe path*. Patterns then place obstacles anywhere except within a clearance of the safe path, so every chunk can be beaten. The clearance shrinks as you go but never below a fixed minimum. A test generates 10,000 chunks and checks that no obstacle ever comes near the safe path, and another replays the safe path's taps through a real run for six minutes without a single hit.
 
 ## Requirements
 
