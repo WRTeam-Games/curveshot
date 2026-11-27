@@ -6,7 +6,7 @@ import 'package:curveshot/game/curveshot_game.dart';
 import 'package:flame/components.dart';
 
 /// Draws the solid floor and ceiling bands across the visible world.
-class Corridor extends Component with HasGameReference<CurveshotGame> {
+class Corridor extends Component with HasGameReference<CurveShotGame> {
   /// Creates the corridor renderer.
   new() : super(priority: 10);
 

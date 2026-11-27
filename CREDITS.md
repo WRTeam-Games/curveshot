@@ -1,6 +1,6 @@
 # Credits
 
-Every third-party package, font, sound and image used by Curveshot, with its licence.
+Every third-party package, font, sound and image used by CurveShot, with its licence.
 
 ## Original assets
 

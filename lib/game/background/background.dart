@@ -7,7 +7,7 @@ import 'package:flame/components.dart';
 /// Screen-space backdrop: a navy-to-violet gradient and a slow parallax grid.
 ///
 /// The full parallax stack (skyline, dust, speed lines) comes in M4.
-class Background extends Component with HasGameReference<CurveshotGame> {
+class Background extends Component with HasGameReference<CurveShotGame> {
   /// Creates the backdrop.
   new();
 

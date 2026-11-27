@@ -12,7 +12,7 @@ import 'package:flame/components.dart';
 ///
 /// A fixed-size particle array: no allocations while playing. Uses its own
 /// cosmetic RNG so it never disturbs the seeded level generation.
-class SurfaceSparks extends Component with HasGameReference<CurveshotGame> {
+class SurfaceSparks extends Component with HasGameReference<CurveShotGame> {
   /// Creates the spark emitter.
   new() : super(priority: 25);
 

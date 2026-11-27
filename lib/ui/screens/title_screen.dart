@@ -37,17 +37,17 @@ class TitleScreen extends StatelessWidget {
                     Image.asset(
                       'assets/branding/logo_foreground.png',
                       height: 150,
-                      semanticLabel: 'Curveshot logo',
+                      semanticLabel: 'CurveShot logo',
                     ),
                     const SizedBox(height: 8),
                     FittedBox(
                       child: Text(
-                        'CURVESHOT',
+                        'CurveShot',
                         style: TextStyle(
                           fontSize: 64,
                           fontWeight: FontWeight.w900,
                           fontStyle: FontStyle.italic,
-                          letterSpacing: 8,
+                          letterSpacing: 3,
                           color: Palette.white,
                           shadows: neonShadows(Palette.magenta),
                         ),

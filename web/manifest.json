@@ -1,6 +1,6 @@
 {
-    "name": "Curveshot",
-    "short_name": "Curveshot",
+    "name": "CurveShot",
+    "short_name": "CurveShot",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#14063A",

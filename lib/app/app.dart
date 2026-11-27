@@ -10,15 +10,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Root widget: theme, routes and audio start-up.
-class CurveshotApp extends ConsumerStatefulWidget {
+class CurveShotApp extends ConsumerStatefulWidget {
   /// Creates the app.
   const new({super.key});
 
   @override
-  ConsumerState<CurveshotApp> createState() => _CurveshotAppState();
+  ConsumerState<CurveShotApp> createState() => _CurveShotAppState();
 }
 
-class _CurveshotAppState extends ConsumerState<CurveshotApp> {
+class _CurveShotAppState extends ConsumerState<CurveShotApp> {
   bool _audioStarted = false;
 
   @override
@@ -59,7 +59,7 @@ class _CurveshotAppState extends ConsumerState<CurveshotApp> {
 
   Widget _buildApp() {
     return MaterialApp(
-      title: 'Curveshot',
+      title: 'CurveShot',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       initialRoute: TitleScreen.routeName,

@@ -6,8 +6,8 @@ import 'package:flame_test/flame_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  FlameTester<CurveshotGame>(
-      () => CurveshotGame(seed: 3),
+  FlameTester<CurveShotGame>(
+      () => CurveShotGame(seed: 3),
       gameSize: Vector2(1280, 720),
     )
     ..testGameWidget(

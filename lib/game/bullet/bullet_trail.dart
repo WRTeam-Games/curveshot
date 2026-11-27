@@ -12,7 +12,7 @@ import 'package:flame/components.dart';
 /// Samples the bullet position every few fixed steps into a ring buffer and
 /// draws two additive triangle strips (a wide colour glow and a thin white
 /// core). All buffers are allocated once.
-class BulletTrail extends Component with HasGameReference<CurveshotGame> {
+class BulletTrail extends Component with HasGameReference<CurveShotGame> {
   /// Creates the trail renderer.
   new() : super(priority: 20);
 

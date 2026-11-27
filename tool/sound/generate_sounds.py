@@ -1,4 +1,4 @@
-"""Synthesizes every Curveshot sound effect and the music loop.
+"""Synthesizes every CurveShot sound effect and the music loop.
 
 All audio in the game is made by this script from plain maths (oscillators,
 filtered noise, envelopes), so it is original work under the project's MIT

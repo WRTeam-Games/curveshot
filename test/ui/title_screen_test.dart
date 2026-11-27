@@ -10,11 +10,11 @@ void main() {
         overrides: [
           audioServiceProvider.overrideWithValue(const SilentAudioService()),
         ],
-        child: const CurveshotApp(),
+        child: const CurveShotApp(),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('CURVESHOT'), findsOneWidget);
+    expect(find.text('CurveShot'), findsOneWidget);
     expect(find.text('PLAY'), findsOneWidget);
   });
 }
