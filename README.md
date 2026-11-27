@@ -1,29 +1,33 @@
 # CurveShot
 
-CurveShot is a one-button arcade mini game made for people walking up to a Cloud9 booth at an event. You are a bullet flying through a neon corridor. Tap to flip gravity: the bullet keeps its speed and curves smoothly up or down, riding the floor or the ceiling. A run is short, anyone understands the control in seconds, and every score goes on a leaderboard stored on the device.
+![CurveShot gameplay](media/gameplay.gif)
 
-> Status: early development. The flight, the endless self-generating level (spikes, walls, tunnels, cogs, saws, moving pillars), the speed ramp and shields are playable. Enemies, scoring and the leaderboard are next.
+CurveShot is a one-button arcade mini game made for people walking up to a Cloud9 booth at an event. You are a neon bullet flying through an endless corridor. Tap to flip gravity: the bullet keeps its speed and curves smoothly up or down, riding the floor or the ceiling. Shoot through the red bad guys and break props for points, avoid the blue good guys, and dodge spikes, walls, cogs, saws and moving pillars. Anyone understands the control in seconds, every run ends with your name on a leaderboard stored on the device, and the title screen plays itself to pull the next player in.
 
-**Hosted build:** [placeholder: itch.io link]
+**Play in the browser:** https://wrteam-games.github.io/curveshot/ (published by the Pages workflow on every push to `main`)
 
 **Main platform:** [placeholder: web on itch.io, plus Windows or macOS for the booth]
 
-## Controls
+## How to play
 
 | Action | Input |
 |---|---|
 | Flip gravity | Tap, mouse click, Space, W, Up arrow, or gamepad A |
+| Pause | Pause button, Esc, P, or gamepad Start |
+| Menus | Touch, mouse, Tab/arrow keys and Enter, or a gamepad |
 
-The run is endless. Hitting an obstacle costs one of 3 shields; losing the last one ends the run.
-
-## How the level is generated
-
-The level builds itself in chunks about 1.5 screens wide, from a seed (the same seed always gives the same level). For each chunk the generator first flies a simulated bullet through it with the real physics code and a human-like tapping rhythm. That flight is the *safe path*. Patterns then place obstacles anywhere except within a clearance of the safe path, so every chunk can be beaten. The clearance shrinks as you go but never below a fixed minimum. A test generates 10,000 chunks and checks that no obstacle ever comes near the safe path, and another replays the safe path's taps through a real run for six minutes without a single hit.
+- **Red stickmen** (visor, gun, wide stance) are bad guys: +100 points times your combo.
+- **Blue stickmen** (raised arms, halo) are good guys: hitting one costs 150 points and resets your combo.
+- **Props** (crates, barrels, glass, bottles, targets) are worth 25 to 75 points and keep the combo going.
+- **Combo:** each kill or prop within 2.5 s of the last raises the multiplier, up to x8.
+- **Shields:** you start with 3. Each obstacle hit costs one. Lose the last one and the run ends.
+- The run is endless. Speed rises slowly to a cap, then the level keeps getting busier.
 
 ## Requirements
 
 - Flutter 3.47.7 (stable channel, the version CI uses), Dart 3.13
-- Targets: Web, Windows, macOS, Linux, Android, iOS
+- Targets: Web, Windows, macOS, Linux, Android, iOS (landscape)
+- No network needed: fonts, sounds and art are bundled and the leaderboard is stored on the device.
 
 ## Run
 
@@ -51,6 +55,43 @@ flutter build windows
 flutter build macos
 ```
 
+Tagging a commit `v*` runs the release workflow, which builds Android, Web, Windows, macOS, Linux and an unsigned iOS app and attaches them to a GitHub Release.
+
+## For booth staff
+
+- **Start a run:** press Play on the title screen. The first run shows a one-screen tutorial; tap Start.
+- **After a run:** the player types a name (up to 12 characters) on the on-screen keyboard or a real keyboard and presses OK. The run is saved straight away. If nobody touches anything for 30 seconds, the run is saved as "Guest" and the game goes back to the title screen.
+- **Leaderboards:** the title screen shows today's top 5. Leaderboard shows Today and All-time, top 100 each.
+- **Staff menu:** hold the CurveShot logo on the title screen for 3 seconds, or press Ctrl+Shift+S. From there you can:
+  - **Reset today:** remove all of today's runs.
+  - **Delete one entry:** press the bin icon next to it.
+  - **Export CSV:** copy every entry as CSV to the clipboard, ready to paste into a spreadsheet.
+  - **Clear all:** delete every run on this device (asks first).
+- **Settings:** music and effects volume, vibration, graphics quality (use Low on slow machines), reduce motion, and a debug FPS overlay.
+- Names go through a simple profanity filter. The game pauses on its own if the window loses focus.
+
+## How the level is generated
+
+The level builds itself in chunks about 1.5 screens wide, from a seed (the same seed always gives the same level). For each chunk the generator first flies a simulated bullet through it with the real physics code and a human-like tapping rhythm. That flight is the *safe path*. Patterns then place obstacles anywhere except within a clearance of the safe path, so every chunk can be beaten. The clearance shrinks as you go but never below a fixed minimum. Bad guys are placed where the safe path rides close to a surface; good guys are kept off it, so following it never forces a penalty.
+
+Two tests check this: one generates 10,000 chunks and verifies that no obstacle ever comes near the safe path, and another replays the safe path's taps through a real run for six minutes without a single obstacle hit or good guy hit.
+
+## Project layout
+
+```
+lib/
+  app/        theme, palette, routes
+  core/       tuning numbers, seeded RNG, object pool, fixed-step clock, geometry
+  game/       Flame game: physics, run rules, scoring, generator, actors, effects
+  data/       leaderboard and settings storage
+  services/   audio (flutter_soloud) and haptics
+  ui/         screens, overlays and widgets
+tool/sound/   the script that synthesizes every sound and the music
+test/         unit, game and widget tests
+```
+
+Gameplay rules (physics, scoring, generator, difficulty, run state) are plain Dart with no Flutter imports, so they are easy to test. Every gameplay number lives in `lib/core/tuning.dart`. The game simulates at a fixed 120 Hz with render interpolation, and particles, obstacles, chunks and actors are pooled so play doesn't allocate.
+
 ## Tests and lints
 
 ```bash
@@ -61,27 +102,14 @@ flutter analyze
 flutter test
 ```
 
-## For booth staff
-
-[placeholder: starting a run, resetting the leaderboard, removing a name. These arrive with the leaderboard and staff menu.]
-
-## Project layout
-
-```
-lib/
-  app/        theme, palette, routes
-  core/       tuning numbers, seeded RNG, object pool, fixed-step clock
-  game/       Flame game: bullet physics and rendering, world, effects
-  ui/         screens and widgets
-test/         unit, game and widget tests
-```
-
-Gameplay rules (physics, input, run state) are plain Dart with no Flutter imports, so they are easy to test. Every gameplay number lives in `lib/core/tuning.dart`.
-
 ## JetBrains tools used
 
 [placeholder: list each JetBrains tool used (for example IntelliJ IDEA with the Flutter and Dart plugins, Junie) and what it did.]
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## Licence
 
-MIT, see [LICENSE](LICENSE). Third-party packages and assets are listed in [CREDITS.md](CREDITS.md).
+MIT, see [LICENSE](LICENSE). Third-party packages and assets are listed in [CREDITS.md](CREDITS.md). All sound effects and music are synthesized by `tool/sound/generate_sounds.py`.
