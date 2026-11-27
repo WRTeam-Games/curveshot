@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:curveshot/game/world/actors/actor.dart';
 import 'package:curveshot/game/world/obstacles/obstacle.dart';
 
 /// One slice of the level, about 1.5 screens wide. Pooled and reused.
@@ -27,6 +28,9 @@ class Chunk {
 
   /// Obstacles placed in this chunk.
   final List<Obstacle> obstacles = [];
+
+  /// Stickmen and props placed in this chunk.
+  final List<Actor> actors = [];
 
   /// Names of the patterns used, in order (debug overlay and tests).
   final List<String> patterns = [];

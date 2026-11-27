@@ -1,5 +1,6 @@
 import 'package:curveshot/core/pool.dart';
 import 'package:curveshot/core/tuning.dart';
+import 'package:curveshot/game/world/actors/actor.dart';
 import 'package:curveshot/game/world/chunk.dart';
 import 'package:curveshot/game/world/generator/level_generator.dart';
 import 'package:curveshot/game/world/obstacles/obstacle.dart';
@@ -12,6 +13,7 @@ class Level {
     : _generator = LevelGenerator(
         seed,
         Pool<Obstacle>(Obstacle.new, prefill: 384),
+        actorPool: Pool<Actor>(Actor.new, prefill: 96),
       ) {
     _ensureAhead(GameTuning.bulletStartX);
   }
@@ -24,6 +26,9 @@ class Level {
 
   /// Obstacle pool, exposed for the debug overlay.
   Pool<Obstacle> get obstaclePool => _generator.obstaclePool;
+
+  /// Actor pool, exposed for the debug overlay.
+  Pool<Actor> get actorPool => _generator.actorPool;
 
   /// Chunk pool, exposed for the debug overlay.
   Pool<Chunk> get chunkPool => _chunkPool;
@@ -49,6 +54,8 @@ class Level {
 
   void _release(Chunk chunk) {
     chunk.obstacles.forEach(obstaclePool.release);
+    chunk.actors.forEach(actorPool.release);
+    chunk.actors.clear();
     chunk.obstacles.clear();
     _chunkPool.release(chunk);
   }
@@ -73,5 +80,20 @@ class Level {
       }
     }
     return false;
+  }
+
+  /// The first live actor the capsule `a→b` with radius [r] touches, or
+  /// null.
+  Actor? actorHit(double ax, double ay, double bx, double by, double r) {
+    final left = (ax < bx ? ax : bx) - r;
+    final right = (ax > bx ? ax : bx) + r;
+    for (final chunk in chunks) {
+      if (chunk.endX < left || chunk.startX > right) continue;
+      for (final a in chunk.actors) {
+        if (!a.alive || a.x + a.w < left || a.x > right) continue;
+        if (a.hitsCapsule(ax, ay, bx, by, r)) return a;
+      }
+    }
+    return null;
   }
 }

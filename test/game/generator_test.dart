@@ -98,15 +98,21 @@ void main() {
     for (final seed in [3, 1234]) {
       final run = RunController(seed: seed);
       final flips = <int>{};
+      var pressed = -1;
       // About six minutes of play, deep into the speed cap.
       for (var i = 0; i < GameTuning.simHz * 360; i++) {
         for (final chunk in run.level.chunks) {
           flips.addAll(chunk.flipSteps);
         }
-        if (flips.contains(run.steps)) run.requestFlip();
+        if (flips.contains(run.steps) && run.steps != pressed) {
+          pressed = run.steps;
+          run.requestFlip();
+        }
         run.step(_dt);
       }
       expect(run.obstacleHits, 0, reason: 'seed $seed');
+      expect(run.scoring.goodHits, 0, reason: 'seed $seed');
+      expect(run.scoring.badKills, greaterThan(10), reason: 'seed $seed');
       expect(run.isOver, isFalse);
       expect(run.speed, closeTo(GameTuning.maxSpeed, 1));
     }

@@ -2,7 +2,9 @@ import 'package:curveshot/core/pool.dart';
 import 'package:curveshot/core/rng.dart';
 import 'package:curveshot/core/tuning.dart';
 import 'package:curveshot/game/run/difficulty.dart';
+import 'package:curveshot/game/world/actors/actor.dart';
 import 'package:curveshot/game/world/chunk.dart';
+import 'package:curveshot/game/world/generator/actor_placer.dart';
 import 'package:curveshot/game/world/generator/chunk_builder.dart';
 import 'package:curveshot/game/world/generator/patterns/breather.dart';
 import 'package:curveshot/game/world/generator/patterns/moving_pillars.dart';
@@ -28,8 +30,9 @@ class _Segment {
 /// chunk is ever impossible.
 class LevelGenerator {
   /// Creates a generator for [seed], drawing obstacles from [obstaclePool].
-  new(this.seed, this.obstaclePool)
-    : _rng = SeededRng(seed),
+  new(this.seed, this.obstaclePool, {Pool<Actor>? actorPool})
+    : actorPool = actorPool ?? Pool<Actor>(Actor.new),
+      _rng = SeededRng(seed),
       _path = SafePathSimulator(SeededRng(seed ^ 0x5AFE9A7));
 
   /// Level seed.
@@ -37,6 +40,11 @@ class LevelGenerator {
 
   /// Where obstacles come from and go back to.
   final Pool<Obstacle> obstaclePool;
+
+  /// Where stickmen and props come from and go back to.
+  final Pool<Actor> actorPool;
+
+  final List<double> _breathers = [];
 
   /// Every pattern that places obstacles, in unlock order.
   static const List<Pattern> patterns = [
@@ -71,6 +79,7 @@ class LevelGenerator {
       ..startX = _nextStart
       ..endX = _nextStart + GameTuning.chunkWidth
       ..obstacles.clear()
+      ..actors.clear()
       ..patterns.clear()
       ..flipSteps.clear();
     _nextStart = chunk.endX;
@@ -111,8 +120,18 @@ class LevelGenerator {
       if (x + width > chunk.endX) width = chunk.endX - x;
       segment.pattern.build(builder, x, x + width, _rng, params);
       chunk.patterns.add(segment.pattern.name);
+      if (identical(segment.pattern, _breather)) {
+        _breathers
+          ..add(x)
+          ..add(x + width);
+      }
       x += width;
     }
+    final start = chunk.startX < runwayEnd ? runwayEnd : chunk.startX;
+    if (start < chunk.endX) {
+      ActorPlacer(builder, actorPool, _rng).place(start, _breathers);
+    }
+    _breathers.clear();
   }
 
   _Segment _nextSegment(DifficultyParams params) {

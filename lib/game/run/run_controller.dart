@@ -4,6 +4,9 @@ import 'package:curveshot/core/tuning.dart';
 import 'package:curveshot/game/bullet/bullet_body.dart';
 import 'package:curveshot/game/run/difficulty.dart';
 import 'package:curveshot/game/run/flip_input.dart';
+import 'package:curveshot/game/run/run_events.dart';
+import 'package:curveshot/game/run/scoring.dart';
+import 'package:curveshot/game/world/actors/actor.dart';
 import 'package:curveshot/game/world/level.dart';
 
 /// Why a run ended.
@@ -41,6 +44,16 @@ class RunController {
 
   /// The endless level.
   Level level;
+
+  /// Score, combo and stats.
+  final Scoring scoring = Scoring();
+
+  /// Events from the last frame's steps, for effects, sound and the HUD.
+  /// The game clears it after reading.
+  final RunEvents events = RunEvents();
+
+  /// Milestones passed so far.
+  int milestones = 0;
 
   /// Simulated time since the run started, in seconds. Obstacles move with
   /// it, and it stops during hit-stop.
@@ -96,6 +109,9 @@ class RunController {
     obstacleHits = 0;
     invulnerable = 0;
     bestDistance = 0;
+    milestones = 0;
+    scoring.reset();
+    events.clear();
     end = RunEnd.none;
   }
 
@@ -124,35 +140,87 @@ class RunController {
     if (input.consume(dt)) {
       bullet.flip();
       flips++;
+      events.push(RunEventType.flip, bullet.x, bullet.y, bullet.gravityDir);
     }
     bullet.step(dt, speed);
     time += dt;
     steps++;
     bestDistance = math.max(bestDistance, distanceMeters);
+    scoring
+      ..addDistance(bestDistance)
+      ..tick(dt);
+    final reached = (bestDistance / GameTuning.milestoneMeters).floor();
+    if (reached > milestones) {
+      milestones = reached;
+      events.push(RunEventType.milestone, bullet.x, bullet.y, reached);
+    }
     level.update(bullet.x);
+    _updateCapsule();
+
+    final actor = level.actorHit(_ax, _ay, _bx, _by, GameTuning.bulletRadius);
+    if (actor != null) _onActorHit(actor);
 
     if (invulnerable > 0) {
       invulnerable -= dt;
-    } else if (_touchesObstacle()) {
+    } else if (level.hitsCapsule(
+      _ax,
+      _ay,
+      _bx,
+      _by,
+      GameTuning.bulletRadius,
+      t: time,
+    )) {
       _onObstacleHit();
     }
   }
 
-  bool _touchesObstacle() {
+  double _ax = 0;
+  double _ay = 0;
+  double _bx = 0;
+  double _by = 0;
+
+  void _updateCapsule() {
     final c = math.cos(bullet.angle);
     final s = math.sin(bullet.angle);
-    return level.hitsCapsule(
-      bullet.x - c * GameTuning.bulletBackExtent,
-      bullet.y - s * GameTuning.bulletBackExtent,
-      bullet.x + c * GameTuning.bulletFrontExtent,
-      bullet.y + s * GameTuning.bulletFrontExtent,
-      GameTuning.bulletRadius,
-      t: time,
-    );
+    _ax = bullet.x - c * GameTuning.bulletBackExtent;
+    _ay = bullet.y - s * GameTuning.bulletBackExtent;
+    _bx = bullet.x + c * GameTuning.bulletFrontExtent;
+    _by = bullet.y + s * GameTuning.bulletFrontExtent;
+  }
+
+  void _onActorHit(Actor a) {
+    a.alive = false;
+    final comboBefore = scoring.combo;
+    final int points;
+    final RunEventType type;
+    switch (a.kind) {
+      case ActorKind.badGuy:
+        points = scoring.badGuyKilled();
+        type = RunEventType.badKill;
+        hitStop = GameTuning.killHitStop;
+      case ActorKind.goodGuy:
+        points = scoring.goodGuyHit();
+        type = RunEventType.goodHit;
+      case ActorKind.crate ||
+          ActorKind.barrel ||
+          ActorKind.glass ||
+          ActorKind.bottles ||
+          ActorKind.target:
+        points = scoring.propBroken(a.kind.propPoints);
+        type = RunEventType.propBreak;
+    }
+    events.push(type, a.centerX, a.centerY, points)
+      ?..actorKind = a.kind.index
+      ..onCeiling = a.onCeiling;
+    if (scoring.combo > comboBefore && scoring.combo > 1) {
+      events.push(RunEventType.comboUp, a.centerX, a.centerY, scoring.combo);
+    }
   }
 
   void _onObstacleHit() {
     obstacleHits++;
+    scoring.obstacleHit();
+    events.push(RunEventType.obstacleHit, bullet.x, bullet.y, shields - 1);
     shields--;
     if (shields <= 0) {
       shields = 0;

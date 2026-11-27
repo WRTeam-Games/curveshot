@@ -46,12 +46,14 @@ abstract final class GameTuning {
   // Bullet
   // ---------------------------------------------------------------------------
 
-  /// Gravity acceleration in units/s². Tuned so the bullet crosses half the
-  /// screen from rest in about 0.45 s.
-  static const double gravity = 3550;
+  /// Gravity acceleration in units/s². Soft on purpose: the bullet crosses
+  /// half the screen from rest in about 0.85 s, so each flip draws a long,
+  /// gentle curve.
+  static const double gravity = 1400;
 
-  /// Vertical speed cap in units/s. Keeps the curves controllable.
-  static const double maxFallSpeed = 1100;
+  /// Vertical speed cap in units/s. Keeps the climb angle at about 55° at
+  /// the start speed and under 40° at top speed.
+  static const double maxFallSpeed = 520;
 
   /// Run speed at the start of a run, in units/s. Crosses a 16:9 screen
   /// (1280 units wide) in about 3.5 s.
@@ -168,10 +170,10 @@ abstract final class GameTuning {
   static const int segmentsPerBreather = 5;
 
   /// Safe-path flips are at least this far apart, in seconds.
-  static const double minFlipInterval = 0.32;
+  static const double minFlipInterval = 0.36;
 
   /// Safe-path flips are at most this far apart, in seconds.
-  static const double maxFlipInterval = 1.1;
+  static const double maxFlipInterval = 1.7;
 
   /// Chance that a safe-path flip comes quickly after the last one, so the
   /// path weaves through the middle of the corridor instead of always
@@ -179,7 +181,7 @@ abstract final class GameTuning {
   static const double quickFlipChance = 0.55;
 
   /// Longest gap for a quick flip, in seconds.
-  static const double quickFlipMax = 0.5;
+  static const double quickFlipMax = 0.7;
 
   /// Gap between the safe path and any obstacle at the start of a run,
   /// measured past the bullet's reach.
@@ -298,6 +300,66 @@ abstract final class GameTuning {
 
   /// Smallest pillar height at the low point of its motion.
   static const double pillarMinHeight = 24;
+
+  // ---------------------------------------------------------------------------
+  // Stickmen and props
+  // ---------------------------------------------------------------------------
+
+  /// Stickman hitbox height.
+  static const double stickmanHeight = 78;
+
+  /// Stickman hitbox width.
+  static const double stickmanWidth = 30;
+
+  /// Bad guys per chunk at the start and at full density.
+  static const double badGuysStart = 2;
+
+  /// Bad guys per chunk at full density.
+  static const double badGuysMax = 5;
+
+  /// Good guys per chunk at the start.
+  static const double goodGuysStart = 1;
+
+  /// Good guys per chunk at full density.
+  static const double goodGuysMax = 3;
+
+  /// Props per chunk at the start.
+  static const double propsStart = 2;
+
+  /// Props per chunk at full density.
+  static const double propsMax = 4;
+
+  /// Extra actors placed in each breather segment.
+  static const int breatherBonusActors = 3;
+
+  /// A bad guy counts as "on the path" if the path passes this close to the
+  /// surface he stands on.
+  static const double badGuyPathReach = 140;
+
+  /// Good guys keep at least this far past the bullet's reach from the
+  /// safe path, so following it never forces a penalty.
+  static const double goodGuyPathGap = 24;
+
+  /// Hit-stop on a kill, in seconds.
+  static const double killHitStop = 0.05;
+
+  /// Points for each prop type.
+  static const int cratePoints = 25;
+
+  /// Points for a barrel.
+  static const int barrelPoints = 40;
+
+  /// Points for a glass pane.
+  static const int glassPoints = 50;
+
+  /// Points for a bottle stack.
+  static const int bottlesPoints = 60;
+
+  /// Points for a target board.
+  static const int targetPoints = 75;
+
+  /// Distance between milestone moments, in meters.
+  static const double milestoneMeters = 500;
 
   // ---------------------------------------------------------------------------
   // Run rules

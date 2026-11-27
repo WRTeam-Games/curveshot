@@ -40,7 +40,7 @@ void main() {
       expect(body.vy, GameTuning.maxFallSpeed);
     });
 
-    test('crosses half the screen from rest in about 0.45 s', () {
+    test('crosses half the screen from rest in about 0.85 s', () {
       final body = BulletBody(floorY: 1000000000);
       final startY = body.y;
       var t = 0.0;
@@ -48,7 +48,7 @@ void main() {
         body.step(_dt, GameTuning.startSpeed);
         t += _dt;
       }
-      expect(t, closeTo(0.45, 0.06));
+      expect(t, closeTo(0.85, 0.08));
     });
 
     test('reaches the ceiling after a flip', () {
