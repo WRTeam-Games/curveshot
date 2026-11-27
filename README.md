@@ -22,7 +22,7 @@ The level builds itself in chunks about 1.5 screens wide, from a seed (the same 
 
 ## Requirements
 
-- Flutter 3.47 or newer (stable channel), Dart 3.13 or newer
+- Flutter 3.47.7 (stable channel, the version CI uses), Dart 3.13
 - Targets: Web, Windows, macOS, Linux, Android, iOS
 
 ## Run
