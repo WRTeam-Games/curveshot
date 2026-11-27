@@ -1,16 +1,25 @@
 import 'dart:math' as math;
 
+import 'package:curveshot/app/palette.dart';
 import 'package:curveshot/core/fixed_step.dart';
+import 'package:curveshot/core/math/easing.dart';
 import 'package:curveshot/core/tuning.dart';
+import 'package:curveshot/data/settings/game_settings.dart';
 import 'package:curveshot/game/background/background.dart';
 import 'package:curveshot/game/bullet/bullet.dart';
 import 'package:curveshot/game/bullet/bullet_body.dart';
 import 'package:curveshot/game/bullet/bullet_trail.dart';
+import 'package:curveshot/game/fx/effects.dart';
+import 'package:curveshot/game/fx/screen_flash.dart';
 import 'package:curveshot/game/fx/surface_sparks.dart';
 import 'package:curveshot/game/run/run_controller.dart';
+import 'package:curveshot/game/run/run_events.dart';
+import 'package:curveshot/game/world/actors/actor.dart';
+import 'package:curveshot/game/world/actors/actor_layer.dart';
 import 'package:curveshot/game/world/corridor.dart';
 import 'package:curveshot/game/world/obstacles/obstacle_layer.dart';
 import 'package:curveshot/services/audio_service.dart';
+import 'package:curveshot/services/haptics_service.dart';
 import 'package:flame/camera.dart';
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
@@ -21,19 +30,25 @@ import 'package:flutter/widgets.dart';
 
 /// The CurveShot Flame game.
 ///
-/// Runs the [RunController] at a fixed rate, positions the camera and passes
-/// input along. All rules live in plain Dart classes; components only draw.
+/// Runs the [RunController] at a fixed rate, positions the camera, passes
+/// input along and turns run events into effects and sound. All rules live
+/// in plain Dart classes; components only draw.
 class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
-  /// Creates a game. A random seed is picked when [seed] is null. Sound goes
-  /// through [audio]; it defaults to silence (tests).
-  new({int? seed, this.audio = const SilentAudioService()})
-    : run = RunController(seed: seed ?? _randomSeed()),
-      super(
-        camera: CameraComponent(
-          viewport: FixedSizeViewport(1, 1),
-          backdrop: Background(),
-        ),
-      );
+  /// Creates a game. A random seed is picked when [seed] is null. With
+  /// [autopilot] the game plays itself along the safe path (title screen).
+  new({
+    int? seed,
+    this.audio = const SilentAudioService(),
+    this.haptics = const HapticsService(),
+    this.autopilot = false,
+    this._settings = const GameSettings(),
+  }) : run = RunController(seed: seed ?? _randomSeed()),
+       super(
+         camera: CameraComponent(
+           viewport: FixedSizeViewport(1, 1),
+           backdrop: Background(),
+         ),
+       );
 
   static int _randomSeed() =>
       DateTime.now().microsecondsSinceEpoch & 0x7FFFFFFF;
@@ -41,24 +56,34 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
   /// Sound output.
   final AudioService audio;
 
-  int _heardFlips = 0;
-  int _heardHits = 0;
-  bool _reportedOver = false;
-  double _hudTimer = 0;
+  /// Vibration output.
+  final HapticsService haptics;
+
+  /// Plays itself (attract mode). No input, no sound effects.
+  final bool autopilot;
+
+  /// State of the current run.
+  RunController run;
 
   /// Name of the overlay shown when the run ends.
   static const String runOverOverlay = 'runOver';
 
+  /// Name of the pause overlay.
+  static const String pauseOverlay = 'pause';
+
+  /// Called once when the run ends.
+  VoidCallback? onRunOver;
+
   /// HUD values, refreshed a few times a second rather than every frame.
-  final ValueNotifier<HudData> hud = ValueNotifier(
-    const HudData(shields: GameTuning.startingShields, meters: 0),
+  final ValueNotifier<HudData> hud = ValueNotifier(const HudData());
+
+  /// Debug overlay values, refreshed a few times a second.
+  final ValueNotifier<DebugStats> debugStats = ValueNotifier(
+    const DebugStats(),
   );
 
   /// Debug only: draws the generator's safe path. Toggle with G.
   bool showSafePath = false;
-
-  /// State of the current run.
-  final RunController run;
 
   /// Turns frame times into fixed sim steps.
   final FixedStepClock clock = FixedStepClock(hz: GameTuning.simHz);
@@ -76,23 +101,54 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
   /// to sample the sim (trail, sparks) register here.
   final List<void Function(double dt)> stepListeners = [];
 
-  double get _stepDt => clock.step;
+  GameSettings _settings;
+  final Effects _effects = Effects();
+  final ScreenFlash _flash = ScreenFlash();
+  final BulletTrail _trail = BulletTrail();
+
+  int _autoPressed = -1;
+  final Set<int> _autoFlips = {};
+  bool _reportedOver = false;
+  double _hudTimer = 0;
+  double _debugTimer = 0;
+  double _fps = 60;
+  double _trauma = 0;
+  double _shakeTime = 0;
+  double _nudge = 0;
+  bool _paused = false;
+
+  /// Current settings.
+  GameSettings get settings => _settings;
+
+  set settings(GameSettings value) {
+    _settings = value;
+    audio
+      ..setMusicVolume(value.musicVolume)
+      ..setSfxVolume(value.sfxVolume);
+  }
+
+  /// True on High graphics quality.
+  bool get highQuality => _settings.quality == GraphicsQuality.high;
+
+  /// True while paused or held.
+  bool get isPaused => _paused;
 
   @override
-  Color backgroundColor() => const Color(0xFF070418);
+  Color backgroundColor() => Palette.night;
 
   @override
   Future<void> onLoad() async {
-    camera.viewfinder
-      ..anchor = const Anchor(GameTuning.cameraLeadFraction, 0.5)
-      ..position = Vector2(0, GameTuning.worldHeight / 2);
+    camera.viewfinder.anchor = const Anchor(GameTuning.cameraLeadFraction, 0.5);
     await world.addAll([
       Corridor(),
       ObstacleLayer(),
-      BulletTrail(),
+      ActorLayer(),
+      _trail,
       SurfaceSparks(),
+      _effects,
       Bullet(),
     ]);
+    await camera.viewport.add(_flash);
   }
 
   @override
@@ -109,61 +165,270 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
     viewWidth = GameTuning.worldHeight * aspect;
   }
 
+  /// Starts a fresh run (attract mode uses this to loop).
+  void restart({int? seed}) {
+    run = RunController(seed: seed ?? _randomSeed());
+    _autoFlips.clear();
+    _autoPressed = -1;
+    _reportedOver = false;
+    _trauma = 0;
+    _nudge = 0;
+    clock.reset();
+    _trail.reset();
+    _effects.clear();
+    overlays.remove(runOverOverlay);
+    hud.value = const HudData();
+  }
+
+  /// Pauses the sim and shows the pause overlay.
+  void pause() {
+    if (_paused || run.isOver || autopilot) return;
+    _paused = true;
+    audio.setScrape(on: false);
+    overlays.add(pauseOverlay);
+  }
+
+  /// Resumes after [pause].
+  void resume() {
+    if (!_paused) return;
+    _paused = false;
+    clock.reset();
+    overlays.remove(pauseOverlay);
+  }
+
+  /// Holds the sim without showing the pause overlay (tutorial).
+  void hold({required bool on}) {
+    _paused = on;
+    if (!on) clock.reset();
+  }
+
+  /// Ends the run by choice.
+  void endRun() {
+    resume();
+    run.quit();
+  }
+
   @override
   void update(double dt) {
+    if (dt > 0) _fps = lerpDouble(_fps, 1 / dt, 0.05);
+    if (!_paused) _simulate(dt);
+    _updateCamera(dt);
+    _updateHud(dt);
+    _updateDebug(dt);
+    super.update(_paused ? 0 : dt);
+  }
+
+  void _simulate(double dt) {
     final steps = clock.advance(dt);
-    final stepDt = _stepDt;
+    final stepDt = clock.step;
     for (var i = 0; i < steps; i++) {
+      if (autopilot) _autopilotInput();
       run.step(stepDt);
       for (final listener in stepListeners) {
         listener(stepDt);
       }
     }
     alpha = clock.alpha;
+    _handleEvents();
 
-    final camX = run.bullet.renderX(alpha);
-    // Viewfinder.position returns a copy; write the transform directly so
-    // the camera moves without allocating a vector each frame.
-    camera.viewfinder.transform.offset.setValues(
-      -camX,
-      -GameTuning.worldHeight / 2,
-    );
-    viewLeft = camX - viewWidth * GameTuning.cameraLeadFraction;
-
-    _updateAudio();
-    _updateHud(dt);
+    final bullet = run.bullet;
+    if (!autopilot) {
+      audio.setScrape(
+        on: bullet.contact != SurfaceContact.none && !run.frozen && !run.isOver,
+      );
+    }
     if (run.isOver && !_reportedOver) {
       _reportedOver = true;
       audio.setScrape(on: false);
-      overlays.add(runOverOverlay);
+      if (autopilot) {
+        restart();
+      } else {
+        overlays.add(runOverOverlay);
+        onRunOver?.call();
+      }
     }
-    super.update(dt);
+    // Attract mode loops after a while so the title stays lively.
+    if (autopilot && run.distanceMeters > 900) restart();
+  }
+
+  void _autopilotInput() {
+    for (final chunk in run.level.chunks) {
+      if (chunk.flipSteps.isEmpty || chunk.flipSteps.last < run.steps) {
+        continue;
+      }
+      _autoFlips.addAll(chunk.flipSteps);
+    }
+    if (_autoFlips.contains(run.steps) && _autoPressed != run.steps) {
+      _autoPressed = run.steps;
+      run.requestFlip();
+    }
+  }
+
+  void _handleEvents() {
+    final events = run.events;
+    final hq = highQuality;
+    for (var i = 0; i < events.length; i++) {
+      final e = events[i];
+      switch (e.type) {
+        case RunEventType.flip:
+          _effects.ring(e.x, e.y, Palette.cyan, radius: 60, life: 0.28);
+          _nudge = -e.value * 10.0;
+          _sfx(Sfx.flip, pitch: e.value < 0 ? 1.08 : 0.94);
+        case RunEventType.badKill:
+          _effects
+            ..ragdoll(
+              e.x,
+              e.y,
+              const Color(0xFFFF5A3C),
+              ceiling: e.onCeiling,
+              pushX: run.bullet.vx,
+            )
+            ..popup(e.x, e.y - 50, '+${e.value}', bad: false);
+          _addTrauma(0.25);
+          _sfx(Sfx.badHit);
+          if (!autopilot) haptics.light(enabled: _settings.haptics);
+        case RunEventType.goodHit:
+          _effects
+            ..ragdoll(
+              e.x,
+              e.y,
+              const Color(0xFF7DF3FF),
+              ceiling: e.onCeiling,
+              pushX: run.bullet.vx,
+            )
+            ..popup(e.x, e.y - 50, '${e.value}', bad: true);
+          _flash.damage(0.35);
+          _addTrauma(0.2);
+          _sfx(Sfx.goodHit);
+        case RunEventType.propBreak:
+          _breakProp(ActorKind.values[e.actorKind], e.x, e.y);
+          _effects.popup(e.x, e.y - 40, '+${e.value}', bad: false);
+          _addTrauma(0.12);
+          if (!autopilot) haptics.light(enabled: _settings.haptics);
+        case RunEventType.obstacleHit:
+          _effects
+            ..sparks(e.x, e.y, Palette.danger, count: hq ? 26 : 12)
+            ..burst(e.x, e.y, Palette.orange, count: 18);
+          _flash.damage(0.85);
+          _addTrauma(0.7);
+          _sfx(Sfx.shieldLoss);
+          if (!autopilot) haptics.heavy(enabled: _settings.haptics);
+        case RunEventType.comboUp:
+          _effects.popup(e.x, e.y - 90, 'x${e.value}', bad: false);
+          _sfx(Sfx.comboStep, pitch: 1 + (e.value - 2) * 0.06);
+        case RunEventType.milestone:
+          _flash.milestone();
+          _effects.ring(e.x, e.y, Palette.gold, radius: 260, life: 0.6);
+          _sfx(Sfx.milestone);
+      }
+    }
+    events.clear();
+  }
+
+  void _breakProp(ActorKind kind, double x, double y) {
+    final push = run.bullet.vx * 0.8;
+    switch (kind) {
+      case ActorKind.crate:
+        _effects.shatter(x, y, const Color(0xFFFFA54A), count: 18, pushX: push);
+        _sfx(Sfx.propWood);
+      case ActorKind.barrel:
+        _effects
+          ..shatter(x, y, Palette.gold, count: 14, size: 10, pushX: push)
+          ..burst(x, y, Palette.orange, count: 14);
+        _sfx(Sfx.propMetal);
+      case ActorKind.glass:
+        _effects.shatter(x, y, Palette.white, count: 22, size: 7, pushX: push);
+        _sfx(Sfx.propGlass);
+      case ActorKind.bottles:
+        _effects.shatter(
+          x,
+          y,
+          const Color(0xFF6BFFB0),
+          count: 20,
+          size: 6,
+          pushX: push,
+        );
+        _sfx(Sfx.propGlass, pitch: 1.2);
+      case ActorKind.target:
+        _effects
+          ..ring(x, y, Palette.danger, radius: 90, life: 0.4)
+          ..ring(x, y, Palette.white, radius: 60, life: 0.3)
+          ..burst(x, y, Palette.gold, count: 16);
+        _sfx(Sfx.target);
+      case ActorKind.badGuy || ActorKind.goodGuy:
+        break;
+    }
+  }
+
+  void _sfx(Sfx sfx, {double pitch = 1}) {
+    if (!autopilot) audio.play(sfx, pitch: pitch);
+  }
+
+  void _addTrauma(double amount) {
+    if (_settings.reduceMotion) return;
+    _trauma = math.min(1, _trauma + amount);
+  }
+
+  void _updateCamera(double dt) {
+    final camX = run.bullet.renderX(alpha);
+    var offX = 0.0;
+    var offY = 0.0;
+    if (!_settings.reduceMotion) {
+      _shakeTime += dt;
+      _trauma = math.max(0, _trauma - dt * 1.8);
+      final shake = _trauma * _trauma * 16;
+      offX = math.sin(_shakeTime * 53) * shake;
+      offY = math.cos(_shakeTime * 41) * shake;
+      _nudge *= math.exp(-dt * 9);
+      offY += _nudge;
+    }
+    // Viewfinder.position returns a copy; write the transform directly so
+    // the camera moves without allocating a vector each frame.
+    camera.viewfinder.transform.offset.setValues(
+      -(camX + offX),
+      -(GameTuning.worldHeight / 2 + offY),
+    );
+    viewLeft = camX - viewWidth * GameTuning.cameraLeadFraction;
   }
 
   void _updateHud(double dt) {
     _hudTimer -= dt;
     if (_hudTimer > 0 && !run.isOver) return;
-    _hudTimer = 0.1;
-    final meters = run.bestDistance.floor();
-    final current = hud.value;
-    if (current.shields != run.shields || current.meters != meters) {
-      hud.value = HudData(shields: run.shields, meters: meters);
-    }
+    _hudTimer = 0.05;
+    final s = run.scoring;
+    final next = HudData(
+      shields: run.shields,
+      meters: run.bestDistance.floor(),
+      score: s.score,
+      combo: s.combo,
+      comboFraction: (s.comboFraction * 20).round() / 20,
+    );
+    if (next != hud.value) hud.value = next;
   }
 
-  void _updateAudio() {
-    final bullet = run.bullet;
-    if (run.flips != _heardFlips) {
-      _heardFlips = run.flips;
-      // Slightly higher pitch when flipping up, lower when flipping down.
-      audio.play(Sfx.flip, pitch: bullet.gravityDir < 0 ? 1.08 : 0.94);
+  void _updateDebug(double dt) {
+    if (!_settings.showFps) return;
+    _debugTimer -= dt;
+    if (_debugTimer > 0) return;
+    _debugTimer = 0.25;
+    final level = run.level;
+    var obstacles = 0;
+    var actors = 0;
+    for (final c in level.chunks) {
+      obstacles += c.obstacles.length;
+      actors += c.actors.length;
     }
-    if (run.obstacleHits != _heardHits) {
-      _heardHits = run.obstacleHits;
-      audio.play(Sfx.shieldLoss);
-    }
-    audio.setScrape(
-      on: bullet.contact != SurfaceContact.none && !run.frozen && !run.isOver,
+    debugStats.value = DebugStats(
+      fps: _fps.round(),
+      chunks: level.chunks.length,
+      obstacles: obstacles,
+      actors: actors,
+      obstaclePool: level.obstaclePool.createdCount,
+      actorPool: level.actorPool.createdCount,
+      speed: run.speed.round(),
+      clearance: level.chunks.isEmpty
+          ? 0
+          : level.chunks.first.clearance.round(),
     );
   }
 
@@ -174,7 +439,10 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
   }
 
   /// Flips gravity on the next sim step.
-  void flip() => run.requestFlip();
+  void flip() {
+    if (autopilot || _paused) return;
+    run.requestFlip();
+  }
 
   @override
   void onTapDown(TapDownEvent event) => flip();
@@ -184,13 +452,19 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
     KeyEvent event,
     Set<LogicalKeyboardKey> keysPressed,
   ) {
-    if (kDebugMode &&
-        event is KeyDownEvent &&
-        event.logicalKey == LogicalKeyboardKey.keyG) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    if (kDebugMode && key == LogicalKeyboardKey.keyG) {
       showSafePath = !showSafePath;
       return KeyEventResult.handled;
     }
-    if (event is KeyDownEvent && _flipKeys.contains(event.logicalKey)) {
+    if (key == LogicalKeyboardKey.escape ||
+        key == LogicalKeyboardKey.keyP ||
+        key == LogicalKeyboardKey.gameButtonStart) {
+      _paused ? resume() : pause();
+      return KeyEventResult.handled;
+    }
+    if (_flipKeys.contains(key)) {
       flip();
       return KeyEventResult.handled;
     }
@@ -209,11 +483,78 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
 @immutable
 class HudData {
   /// Creates HUD values.
-  const new({required this.shields, required this.meters});
+  const new({
+    this.shields = GameTuning.startingShields,
+    this.meters = 0,
+    this.score = 0,
+    this.combo = 1,
+    this.comboFraction = 0,
+  });
 
   /// Shields left.
   final int shields;
 
   /// Distance in whole meters.
   final int meters;
+
+  /// Current score.
+  final int score;
+
+  /// Combo multiplier.
+  final int combo;
+
+  /// Combo time left, 0 to 1, in 5 % steps.
+  final double comboFraction;
+
+  @override
+  bool operator ==(Object other) =>
+      other is HudData &&
+      other.shields == shields &&
+      other.meters == meters &&
+      other.score == score &&
+      other.combo == combo &&
+      other.comboFraction == comboFraction;
+
+  @override
+  int get hashCode => Object.hash(shields, meters, score, combo, comboFraction);
+}
+
+/// Values for the debug overlay.
+@immutable
+class DebugStats {
+  /// Creates debug values.
+  const new({
+    this.fps = 0,
+    this.chunks = 0,
+    this.obstacles = 0,
+    this.actors = 0,
+    this.obstaclePool = 0,
+    this.actorPool = 0,
+    this.speed = 0,
+    this.clearance = 0,
+  });
+
+  /// Smoothed frames per second.
+  final int fps;
+
+  /// Live chunks.
+  final int chunks;
+
+  /// Live obstacles.
+  final int obstacles;
+
+  /// Live actors.
+  final int actors;
+
+  /// Obstacles ever created by the pool.
+  final int obstaclePool;
+
+  /// Actors ever created by the pool.
+  final int actorPool;
+
+  /// Current speed in units/s.
+  final int speed;
+
+  /// Current clearance.
+  final int clearance;
 }
