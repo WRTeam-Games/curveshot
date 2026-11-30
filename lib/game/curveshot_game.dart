@@ -478,7 +478,7 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
     KeyEvent event,
     Set<LogicalKeyboardKey> keysPressed,
   ) {
-    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    if (event is! KeyDownEvent || run.isOver) return KeyEventResult.ignored;
     final key = event.logicalKey;
     if (kDebugMode && key == LogicalKeyboardKey.keyG) {
       showSafePath = !showSafePath;

@@ -3,6 +3,7 @@ import 'package:curveshot/game/curveshot_game.dart';
 import 'package:curveshot/ui/widgets/hud.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -44,11 +45,14 @@ void main() {
 
     // Saving a typed name also updates settings, which rebuilds the
     // screen. The game and the board must stay visible.
+    // A physical keyboard types straight away, before any tap.
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+    await tester.pump();
     await tester.tap(find.text('A').last);
     await tester.pump();
-    await tester.tap(find.text('OK'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await _frames(tester);
-    expect(board.entries.single.name, 'A');
+    expect(board.entries.single.name, 'BA');
     expect(find.text('PLAY AGAIN'), findsOneWidget);
     expect(find.byType(FutureBuilder<void>), findsOneWidget);
 

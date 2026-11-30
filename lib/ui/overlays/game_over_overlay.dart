@@ -65,6 +65,13 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
     super.initState();
     _name = ref.read(settingsProvider.notifier).current.lastName;
     _restartIdle();
+    // The game widget already holds keyboard focus, so `autofocus` alone
+    // never moves it here. Take it once the overlay is on screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _grabKeyboard());
+  }
+
+  void _grabKeyboard() {
+    if (mounted && _saved == null && !_focus.hasFocus) _focus.requestFocus();
   }
 
   @override
@@ -177,7 +184,10 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
   @override
   Widget build(BuildContext context) {
     return Listener(
-      onPointerDown: (_) => _restartIdle(),
+      onPointerDown: (_) {
+        _restartIdle();
+        _grabKeyboard();
+      },
       child: ColoredBox(
         color: Palette.night.withValues(alpha: 0.88),
         child: SafeArea(
