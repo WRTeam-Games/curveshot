@@ -92,6 +92,7 @@ lib/
   services/   audio (flutter_soloud) and haptics
   ui/         screens, overlays and widgets
 tool/sound/   the script that synthesizes every sound and the music
+tool/branding/ the script that makes the link-preview image and favicons
 test/         unit, game and widget tests
 ```
 

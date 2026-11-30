@@ -3,10 +3,10 @@
     "short_name": "CurveShot",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#14063A",
-    "theme_color": "#14063A",
-    "description": "A gravity-flip bullet runner.",
-    "orientation": "portrait-primary",
+    "background_color": "#020107",
+    "theme_color": "#020107",
+    "description": "A free one-button neon arcade game. Tap to flip gravity and chase a high score.",
+    "orientation": "landscape",
     "prefer_related_applications": false,
     "icons": [
         {
@@ -31,5 +31,10 @@
             "type": "image/png",
             "purpose": "maskable"
         }
-    ]
+    ],
+    "categories": [
+        "games",
+        "entertainment"
+    ],
+    "lang": "en"
 }
