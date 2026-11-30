@@ -360,8 +360,10 @@ abstract final class GameTuning {
   /// Points for a bottle stack.
   static const int bottlesPoints = 60;
 
-  /// Points for a target board.
-  static const int targetPoints = 75;
+  /// Base points for a target board, multiplied by the combo like a bad
+  /// guy. Targets hang in open air off the floor and ceiling, so they are
+  /// harder to hit and worth more.
+  static const int targetPoints = 150;
 
   /// The bullet passing this close to an obstacle without touching it
   /// counts as a near miss, in world units past the bullet's radius.
@@ -399,6 +401,7 @@ abstract final class GameTuning {
   /// Time window to keep a combo going, in seconds.
   static const double comboWindow = 2.5;
 
-  /// Highest combo multiplier.
-  static const int maxCombo = 8;
+  /// The combo sound rises in pitch with each step up to this combo, then
+  /// holds. The combo itself has no cap.
+  static const int comboPitchSteps = 12;
 }

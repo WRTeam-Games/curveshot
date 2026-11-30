@@ -10,7 +10,7 @@ void main() {
     expect(s.score, 12);
   });
 
-  test('combo rises within the window and caps', () {
+  test('combo keeps rising within the window, with no cap', () {
     final s = Scoring();
     expect(s.badGuyKilled(), GameTuning.badGuyPoints);
     expect(s.combo, 1);
@@ -20,8 +20,9 @@ void main() {
     for (var i = 0; i < 20; i++) {
       s.badGuyKilled();
     }
-    expect(s.combo, GameTuning.maxCombo);
-    expect(s.bestCombo, GameTuning.maxCombo);
+    expect(s.combo, 23);
+    expect(s.bestCombo, 23);
+    expect(s.badGuyKilled(), GameTuning.badGuyPoints * 24);
   });
 
   test('combo resets after the window', () {
@@ -55,5 +56,14 @@ void main() {
       ..obstacleHit();
     expect(s.combo, 1);
     expect(s.comboFraction, 0);
+  });
+
+  test('targets are worth more than bad guys and use the combo', () {
+    final s = Scoring();
+    expect(s.targetHit(), GameTuning.targetPoints);
+    expect(s.combo, 1);
+    expect(s.targetHit(), GameTuning.targetPoints * 2);
+    expect(s.propsBroken, 2);
+    expect(GameTuning.targetPoints, greaterThan(GameTuning.badGuyPoints));
   });
 }

@@ -323,7 +323,11 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
           if (!autopilot) haptics.heavy(enabled: _settings.haptics);
         case RunEventType.comboUp:
           _effects.popup(e.x, e.y - 90, 'x${e.value}', bad: false);
-          _sfx(Sfx.comboStep, pitch: 1 + (e.value - 2) * 0.06);
+          _sfx(
+            Sfx.comboStep,
+            pitch:
+                1 + (math.min(e.value, GameTuning.comboPitchSteps) - 2) * 0.06,
+          );
         case RunEventType.nearMiss:
           _effects.popup(e.x, e.y - 46, 'CLOSE +${e.value}', bad: false);
           _sfx(Sfx.uiClick, pitch: 1.6);

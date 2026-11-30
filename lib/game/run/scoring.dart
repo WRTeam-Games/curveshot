@@ -64,7 +64,7 @@ class Scoring {
   }
 
   void _bumpCombo() {
-    combo = comboTimer > 0 ? math.min(combo + 1, GameTuning.maxCombo) : 1;
+    combo = comboTimer > 0 ? combo + 1 : 1;
     comboTimer = GameTuning.comboWindow;
     bestCombo = math.max(bestCombo, combo);
   }
@@ -90,6 +90,16 @@ class Scoring {
       eventPoints = -countedMeters * GameTuning.pointsPerMeter;
     }
     return after - before;
+  }
+
+  /// A target was hit: worth [GameTuning.targetPoints] times the combo.
+  /// Counts as a prop in the stats. Returns the points awarded.
+  int targetHit() {
+    _bumpCombo();
+    propsBroken++;
+    final points = GameTuning.targetPoints * combo;
+    eventPoints += points;
+    return points;
   }
 
   /// A prop worth [points] was broken. Extends the combo.

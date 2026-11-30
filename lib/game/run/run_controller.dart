@@ -233,11 +233,13 @@ class RunController {
       case ActorKind.goodGuy:
         points = scoring.goodGuyHit();
         type = RunEventType.goodHit;
+      case ActorKind.target:
+        points = scoring.targetHit();
+        type = RunEventType.propBreak;
       case ActorKind.crate ||
           ActorKind.barrel ||
           ActorKind.glass ||
-          ActorKind.bottles ||
-          ActorKind.target:
+          ActorKind.bottles:
         points = scoring.propBroken(a.kind.propPoints);
         type = RunEventType.propBreak;
     }
