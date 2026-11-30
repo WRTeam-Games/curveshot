@@ -97,6 +97,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       child: Scaffold(
         backgroundColor: Palette.night,
         body: Stack(
+          // Always fill the screen, whatever the HUD is doing.
+          fit: StackFit.expand,
           children: [
             Positioned.fill(
               child: GameWidget<CurveShotGame>(
@@ -118,11 +120,13 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                 },
               ),
             ),
-            ValueListenableBuilder(
-              valueListenable: _game.hud,
-              builder: (context, _, _) => _game.run.isOver
-                  ? const SizedBox.shrink()
-                  : Hud(key: ValueKey('hud$_runId'), game: _game),
+            // The HUD hides the moment the run ends.
+            ValueListenableBuilder<bool>(
+              valueListenable: _game.runOver,
+              builder: (context, over, _) => Offstage(
+                offstage: over,
+                child: Hud(key: ValueKey('hud$_runId'), game: _game),
+              ),
             ),
             if (showFps) DebugOverlay(game: _game),
             if (_tutorial)

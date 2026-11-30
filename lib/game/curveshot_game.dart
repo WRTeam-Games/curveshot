@@ -77,6 +77,9 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
   /// HUD values, refreshed a few times a second rather than every frame.
   final ValueNotifier<HudData> hud = ValueNotifier(const HudData());
 
+  /// True once the run has ended. Drives hiding the HUD.
+  final ValueNotifier<bool> runOver = ValueNotifier(false);
+
   /// Debug overlay values, refreshed a few times a second.
   final ValueNotifier<DebugStats> debugStats = ValueNotifier(
     const DebugStats(),
@@ -172,6 +175,7 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
     _autoFlips.clear();
     _autoPressed = -1;
     _reportedOver = false;
+    runOver.value = false;
     _launched = false;
     _trauma = 0;
     _nudge = 0;
@@ -250,6 +254,7 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
         restart();
       } else {
         overlays.add(runOverOverlay);
+        runOver.value = true;
         onRunOver?.call();
       }
     }
