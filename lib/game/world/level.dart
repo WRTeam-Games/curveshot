@@ -96,4 +96,26 @@ class Level {
     }
     return null;
   }
+
+  /// The first obstacle the capsule `a→b` with radius [r] touches at time
+  /// [t], or null.
+  Obstacle? obstacleNear(
+    double ax,
+    double ay,
+    double bx,
+    double by,
+    double r, {
+    required double t,
+  }) {
+    final left = (ax < bx ? ax : bx) - r;
+    final right = (ax > bx ? ax : bx) + r;
+    for (final chunk in chunks) {
+      if (chunk.endX < left || chunk.startX > right) continue;
+      for (final o in chunk.obstacles) {
+        if (o.maxX < left || o.minX > right) continue;
+        if (o.hitsCapsule(ax, ay, bx, by, r, t: t)) return o;
+      }
+    }
+    return null;
+  }
 }

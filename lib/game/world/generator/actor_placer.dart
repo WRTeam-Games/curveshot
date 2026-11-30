@@ -7,12 +7,18 @@ import 'package:curveshot/core/tuning.dart';
 import 'package:curveshot/game/world/actors/actor.dart';
 import 'package:curveshot/game/world/generator/chunk_builder.dart';
 
-/// Places stickmen and props in a chunk after its obstacles.
+/// Places stickmen and props in a chunk after its obstacles, in readable
+/// formations built around the safe path:
 ///
-/// Bad guys go where the safe path rides close to a surface (rewarding to
-/// hit). Good guys go near it but never on it, so following the safe path
-/// never forces a penalty. Props sit anywhere free; target boards float on
-/// the path. Actors never overlap obstacles or each other.
+/// - **Squads**: 2 to 4 bad guys in a line where the safe path slides along
+///   a surface. Following the path mows them down for a combo.
+/// - **Target trails**: targets spaced along the safe path through open
+///   air, tracing the curve the player should fly.
+/// - **Hostages**: good guys standing next to a squad or under a trail, but
+///   never on the safe path, so skill keeps you clean.
+/// - **Props**: at the ends of slides and in breathers, as combo extenders.
+///
+/// Actors never overlap obstacles or each other.
 class ActorPlacer {
   /// Creates a placer for [b]'s chunk.
   new(this.b, this._pool, this._rng);
@@ -22,28 +28,30 @@ class ActorPlacer {
   final Pool<Actor> _pool;
   final SeededRng _rng;
 
-  static const int _tries = 10;
   static const double _gap = 14;
-  static const List<ActorKind> _props = [
+  static const double _squadSpacing = 74;
+  static const double _trailSpacing = 150;
+  static const double _sampleStep = 24;
+  static const List<ActorKind> _groundProps = [
     ActorKind.crate,
     ActorKind.barrel,
     ActorKind.glass,
     ActorKind.bottles,
-    ActorKind.target,
   ];
+
+  double get _goodKeep => GameTuning.bulletReach + GameTuning.goodGuyPathGap;
 
   /// Fills `[startX, chunk.endX)`. [breathers] holds pairs of x ranges that
   /// get extra actors.
   void place(double startX, List<double> breathers) {
-    final p = b.params;
-    final d = p.density;
+    final d = b.params.density;
     final endX = b.chunk.endX;
-    final bad = lerpDouble(
+    final squads = lerpDouble(
       GameTuning.badGuysStart,
       GameTuning.badGuysMax,
       d,
     ).round();
-    final good = lerpDouble(
+    final hostages = lerpDouble(
       GameTuning.goodGuysStart,
       GameTuning.goodGuysMax,
       d,
@@ -53,59 +61,124 @@ class ActorPlacer {
       GameTuning.propsMax,
       d,
     ).round();
-    for (var i = 0; i < bad; i++) {
-      _badGuy(startX, endX);
-    }
-    for (var i = 0; i < good; i++) {
-      _goodGuy(startX, endX);
-    }
-    for (var i = 0; i < props; i++) {
-      _prop(startX, endX);
-    }
+
+    // Breathers are reward stretches: a squad and a trail each.
     for (var i = 0; i + 1 < breathers.length; i += 2) {
       final x0 = math.max(startX, breathers[i]);
       final x1 = math.min(endX, breathers[i + 1]);
-      if (x1 - x0 < 80) continue;
-      for (var k = 0; k < GameTuning.breatherBonusActors; k++) {
-        switch (_rng.nextInt(3)) {
-          case 0:
-            _badGuy(x0, x1);
-          case 1:
-            _goodGuy(x0, x1);
-          default:
-            _prop(x0, x1);
+      if (x1 - x0 < 160) continue;
+      _squad(x0, x1, size: 3 + _rng.nextInt(2));
+      _trail(x0, x1, count: 3 + _rng.nextInt(2));
+      _hostage(x0, x1);
+      _groundProp(x0, x1);
+    }
+
+    for (var i = 0; i < squads; i++) {
+      _squad(startX, endX, size: 2 + _rng.nextInt(2));
+    }
+    if (_rng.chance(0.5 + d * 0.3)) _trail(startX, endX, count: 3);
+    for (var i = 0; i < hostages; i++) {
+      _hostage(startX, endX);
+    }
+    for (var i = 0; i < props; i++) {
+      _groundProp(startX, endX);
+    }
+  }
+
+  /// True when the safe path rides within reach of the floor (1), the
+  /// ceiling (-1) or neither (0) at [x].
+  int _surfaceAt(double x) {
+    final y = b.pathYAt(x);
+    if (GameTuning.floorY - y < GameTuning.badGuyPathReach) return 1;
+    if (y - GameTuning.ceilingY < GameTuning.badGuyPathReach) return -1;
+    return 0;
+  }
+
+  /// A line of bad guys along a stretch where the path hugs a surface.
+  void _squad(double x0, double x1, {required int size}) {
+    final span = (size - 1) * _squadSpacing;
+    // Look for a start where the path stays near one surface for the whole
+    // squad, starting from a random offset so squads vary.
+    final offset = _rng.range(0, 1);
+    final start = x0 + 30;
+    final end = x1 - 30 - span;
+    if (end <= start) return;
+    for (var k = 0; k < 24; k++) {
+      final sx = start + ((offset + k / 24) % 1) * (end - start);
+      final side = _surfaceAt(sx);
+      if (side == 0) continue;
+      var ok = true;
+      for (var x = sx; x <= sx + span; x += _sampleStep) {
+        if (_surfaceAt(x) != side) {
+          ok = false;
+          break;
         }
       }
-    }
-  }
-
-  void _badGuy(double x0, double x1) {
-    for (var t = 0; t < _tries; t++) {
-      final cx = _rng.range(x0 + 30, x1 - 30);
-      final y = b.pathYAt(cx);
-      final nearFloor = GameTuning.floorY - y < GameTuning.badGuyPathReach;
-      final nearCeiling = y - GameTuning.ceilingY < GameTuning.badGuyPathReach;
-      final bool ceiling;
-      if (nearFloor || nearCeiling) {
-        ceiling = nearCeiling && !(nearFloor && _rng.chance(0.5));
-      } else {
-        // Not on the path here: still place some, on the nearer surface.
-        if (!_rng.chance(0.35)) continue;
-        ceiling = y < GameTuning.worldHeight / 2;
+      if (!ok) continue;
+      final placed = <Actor>[];
+      for (var i = 0; i < size; i++) {
+        final a = _pool.acquire()
+          ..standAt(
+            ActorKind.badGuy,
+            sx + i * _squadSpacing,
+            ceiling: side < 0,
+          );
+        if (_tryAdd(a)) placed.add(a);
       }
-      final a = _pool.acquire()
-        ..standAt(ActorKind.badGuy, cx, ceiling: ceiling);
-      if (_tryAdd(a)) return;
+      if (placed.length >= 2) {
+        // A prop right after the squad keeps the combo going.
+        if (_rng.chance(0.6)) {
+          final a = _pool.acquire()
+            ..standAt(
+              _groundProps[_rng.nextInt(_groundProps.length)],
+              sx + span + _squadSpacing,
+              ceiling: side < 0,
+            );
+          _tryAdd(a);
+        }
+        return;
+      }
+      _undo(placed);
     }
   }
 
-  void _goodGuy(double x0, double x1) {
-    const keep = GameTuning.bulletReach + GameTuning.goodGuyPathGap;
-    for (var t = 0; t < _tries; t++) {
+  /// Targets spaced along the safe path through open air.
+  void _trail(double x0, double x1, {required int count}) {
+    final span = (count - 1) * _trailSpacing;
+    final end = x1 - 40 - span;
+    final start = x0 + 40;
+    if (end <= start) return;
+    for (var k = 0; k < 12; k++) {
+      final sx = _rng.range(start, end);
+      var airborne = true;
+      for (var i = 0; i < count; i++) {
+        if (_surfaceAt(sx + i * _trailSpacing) != 0) {
+          airborne = false;
+          break;
+        }
+      }
+      if (!airborne) continue;
+      final placed = <Actor>[];
+      for (var i = 0; i < count; i++) {
+        final x = sx + i * _trailSpacing;
+        final a = _pool.acquire()..floatAt(ActorKind.target, x, b.pathYAt(x));
+        if (_tryAdd(a)) placed.add(a);
+      }
+      if (placed.length >= 2) return;
+      _undo(placed);
+    }
+  }
+
+  /// A good guy near the action but off the safe path.
+  void _hostage(double x0, double x1) {
+    for (var t = 0; t < 12; t++) {
       final cx = _rng.range(x0 + 30, x1 - 30);
+      // Prefer the surface the path is near, where he's a real temptation.
+      final side = _surfaceAt(cx);
+      final ceiling = side == 0 ? _rng.chance(0.5) : side < 0;
       final a = _pool.acquire()
-        ..standAt(ActorKind.goodGuy, cx, ceiling: _rng.chance(0.5));
-      if (_pathDistSq(a) < keep * keep) {
+        ..standAt(ActorKind.goodGuy, cx, ceiling: ceiling);
+      if (_pathDistSq(a) < _goodKeep * _goodKeep) {
         _pool.release(a);
         continue;
       }
@@ -113,21 +186,24 @@ class ActorPlacer {
     }
   }
 
-  void _prop(double x0, double x1) {
-    for (var t = 0; t < _tries; t++) {
-      final kind = _props[_rng.nextInt(_props.length)];
+  void _groundProp(double x0, double x1) {
+    for (var t = 0; t < 10; t++) {
       final cx = _rng.range(x0 + 40, x1 - 40);
-      final a = _pool.acquire();
-      if (kind == ActorKind.target) {
-        final cy = (b.pathYAt(cx) + _rng.range(-30, 30)).clamp(
-          GameTuning.ceilingY + 40,
-          GameTuning.floorY - 40,
+      final side = _surfaceAt(cx);
+      final a = _pool.acquire()
+        ..standAt(
+          _groundProps[_rng.nextInt(_groundProps.length)],
+          cx,
+          ceiling: side == 0 ? _rng.chance(0.3) : side < 0,
         );
-        a.floatAt(kind, cx, cy);
-      } else {
-        a.standAt(kind, cx, ceiling: _rng.chance(0.3));
-      }
       if (_tryAdd(a)) return;
+    }
+  }
+
+  void _undo(List<Actor> placed) {
+    for (final a in placed) {
+      b.chunk.actors.remove(a);
+      _pool.release(a);
     }
   }
 

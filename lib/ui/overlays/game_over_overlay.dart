@@ -9,6 +9,7 @@ import 'package:curveshot/data/leaderboard/name_rules.dart';
 import 'package:curveshot/data/settings/settings_notifier.dart';
 import 'package:curveshot/game/curveshot_game.dart';
 import 'package:curveshot/services/audio_service.dart';
+import 'package:curveshot/ui/widgets/hud.dart';
 import 'package:curveshot/ui/widgets/leaderboard_table.dart';
 import 'package:curveshot/ui/widgets/neon_button.dart';
 import 'package:curveshot/ui/widgets/on_screen_keyboard.dart';
@@ -218,19 +219,11 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
     );
     return Column(
       children: [
-        Text(
-          '${s.score}',
-          style: TextStyle(
-            fontSize: 72,
-            fontWeight: FontWeight.w900,
-            color: Palette.white,
-            shadows: neonShadows(Palette.magenta),
-          ),
-        ),
+        RollingScore(score: s.score, countFrom: 0, fontSize: 76),
         Wrap(
           alignment: WrapAlignment.center,
           children: [
-            stat('DISTANCE', '${run.bestDistance.floor()} m', Palette.cyan),
+            stat('NEAR MISSES', '${run.nearMisses}', Palette.cyan),
             stat('BAD GUYS', '${s.badKills}', const Color(0xFFFF5A3C)),
             stat('GOOD GUYS HIT', '${s.goodHits}', const Color(0xFF7DF3FF)),
             stat('PROPS', '${s.propsBroken}', Palette.orange),

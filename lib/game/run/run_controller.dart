@@ -8,6 +8,7 @@ import 'package:curveshot/game/run/run_events.dart';
 import 'package:curveshot/game/run/scoring.dart';
 import 'package:curveshot/game/world/actors/actor.dart';
 import 'package:curveshot/game/world/level.dart';
+import 'package:curveshot/game/world/obstacles/obstacle.dart';
 
 /// Why a run ended.
 enum RunEnd {
@@ -54,6 +55,9 @@ class RunController {
 
   /// Milestones passed so far.
   int milestones = 0;
+
+  /// Near misses so far.
+  int nearMisses = 0;
 
   /// Simulated time since the run started, in seconds. Obstacles move with
   /// it, and it stops during hit-stop.
@@ -110,6 +114,8 @@ class RunController {
     invulnerable = 0;
     bestDistance = 0;
     milestones = 0;
+    nearMisses = 0;
+    _nearObstacle = null;
     scoring.reset();
     events.clear();
     end = RunEnd.none;
@@ -162,6 +168,7 @@ class RunController {
 
     if (invulnerable > 0) {
       invulnerable -= dt;
+      _nearObstacle = null;
     } else if (level.hitsCapsule(
       _ax,
       _ay,
@@ -170,8 +177,33 @@ class RunController {
       GameTuning.bulletRadius,
       t: time,
     )) {
+      _nearObstacle = null;
       _onObstacleHit();
+    } else {
+      _checkNearMiss();
     }
+  }
+
+  Obstacle? _nearObstacle;
+
+  /// Awards a near miss once the bullet has skimmed past an obstacle and
+  /// left its range without touching it.
+  void _checkNearMiss() {
+    final near = level.obstacleNear(
+      _ax,
+      _ay,
+      _bx,
+      _by,
+      GameTuning.bulletRadius + GameTuning.nearMissGap,
+      t: time,
+    );
+    final previous = _nearObstacle;
+    if (previous != null && !identical(near, previous)) {
+      nearMisses++;
+      final points = scoring.nearMiss();
+      events.push(RunEventType.nearMiss, bullet.x, bullet.y, points);
+    }
+    _nearObstacle = near;
   }
 
   double _ax = 0;

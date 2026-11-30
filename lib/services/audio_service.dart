@@ -37,6 +37,9 @@ enum Sfx {
   /// Distance milestone reached.
   milestone('milestone'),
 
+  /// The opening gunshot.
+  shot('shot'),
+
   /// Menu focus or click.
   uiClick('ui_click'),
 

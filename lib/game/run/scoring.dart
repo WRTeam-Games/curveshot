@@ -100,6 +100,12 @@ class Scoring {
     return points;
   }
 
+  /// The bullet skimmed past an obstacle. Doesn't touch the combo.
+  int nearMiss() {
+    eventPoints += GameTuning.nearMissPoints;
+    return GameTuning.nearMissPoints;
+  }
+
   /// The bullet hit an obstacle.
   void obstacleHit() => _resetCombo();
 

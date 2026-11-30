@@ -20,7 +20,7 @@ Every third-party package, font, sound and image used by CurveShot, with its lic
 
 | Asset | Source | Licence |
 |---|---|---|
-| All sound effects and the music loop (`assets/audio/`) | Synthesized from code by [`tool/sound/generate_sounds.py`](tool/sound/generate_sounds.py) (oscillators, filtered noise, envelopes). No samples or recordings are used. | MIT, same as the code |
+| All sound effects (including the opening shot) and the music loop (`assets/audio/`) | Synthesized from code by [`tool/sound/generate_sounds.py`](tool/sound/generate_sounds.py) (oscillators, filtered noise, envelopes). No samples or recordings are used. | MIT, same as the code |
 
 ## Dart and Flutter packages
 

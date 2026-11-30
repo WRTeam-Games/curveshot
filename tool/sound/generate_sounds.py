@@ -251,6 +251,15 @@ def sfx_milestone() -> np.ndarray:
     return fade_edges(one_pole_lp(x, 6000))
 
 
+def sfx_shot() -> np.ndarray:
+    """The opening gunshot: a sharp crack, a low boom and a short tail."""
+    n = int(0.6 * RATE)
+    crack = one_pole_hp(noise(n), 1500) * env_ad(n, 0.0005, 14)
+    boom = sine(sweep_phase(160, 38, n, 0.35)) * env_ad(n, 0.001, 3)
+    tail = bandpass(noise(n), 300, 2500) * env_ad(n, 0.004, 4) * 0.5
+    return fade_edges(soft_clip(crack * 1.4 + boom * 1.1 + tail, 2.2))
+
+
 def sfx_ui_click() -> np.ndarray:
     n = int(0.05 * RATE)
     x = sine(sweep_phase(1800, 900, n)) * env_ad(n, 0.0005, 4)
@@ -358,6 +367,7 @@ def main() -> None:
         "shield_loss.wav": sfx_shield_loss,
         "combo_step.wav": sfx_combo_step,
         "milestone.wav": sfx_milestone,
+        "shot.wav": sfx_shot,
         "ui_click.wav": sfx_ui_click,
         "ui_confirm.wav": sfx_ui_confirm,
     }

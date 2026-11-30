@@ -20,6 +20,9 @@ enum RunEventType {
 
   /// A distance milestone was passed.
   milestone,
+
+  /// The bullet skimmed past an obstacle.
+  nearMiss,
 }
 
 /// One event. Pooled inside [RunEvents]; never kept by readers.

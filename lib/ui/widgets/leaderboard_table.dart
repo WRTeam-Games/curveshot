@@ -157,14 +157,6 @@ class _Row extends StatelessWidget {
           ),
           if (!compact) ...[
             SizedBox(
-              width: 110,
-              child: Text(
-                '${entry.distanceMeters} m',
-                textAlign: TextAlign.right,
-                style: TextStyle(fontSize: size * 0.8, color: Palette.cyan),
-              ),
-            ),
-            SizedBox(
               width: 140,
               child: Text(
                 when,

@@ -103,15 +103,15 @@ void main() {
       expect(run.flips, 0);
     });
 
-    test('distance grows with forward speed', () {
+    test('the run opens with a fast launch', () {
       final run = RunController();
       for (var i = 0; i < GameTuning.simHz; i++) {
         run.step(_dt);
       }
-      expect(
-        run.distanceMeters,
-        closeTo(GameTuning.startSpeed / GameTuning.unitsPerMeter, 0.01),
-      );
+      // The launch makes the first second faster than the base speed.
+      const base = GameTuning.startSpeed / GameTuning.unitsPerMeter;
+      expect(run.distanceMeters, greaterThan(base * 1.4));
+      expect(run.distanceMeters, lessThan(base * (1 + GameTuning.launchBoost)));
     });
   });
 }

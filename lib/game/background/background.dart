@@ -97,10 +97,10 @@ class Background extends Component with HasGameReference<CurveShotGame> {
       [_shift(Palette.night, shift), _shift(Palette.navy, shift), bottom],
       const [0, 0.55, 1],
     );
-    _grid.color = bottom.withValues(alpha: 0.5);
-    _skyFar.color = _shift(const Color(0xFF140A38), shift);
-    _skyNear.color = _shift(const Color(0xFF1B0B48), shift);
-    _window.color = _shift(Palette.magenta, shift).withValues(alpha: 0.18);
+    _grid.color = _shift(const Color(0xFF1A0F3A), shift).withValues(alpha: 0.5);
+    _skyFar.color = _shift(const Color(0xFF0B0722), shift);
+    _skyNear.color = _shift(const Color(0xFF0F0A2C), shift);
+    _window.color = _shift(Palette.magenta, shift).withValues(alpha: 0.12);
   }
 
   @override
@@ -116,7 +116,7 @@ class Background extends Component with HasGameReference<CurveShotGame> {
     final camX = game.viewLeft;
     final hq = game.highQuality;
 
-    _star.color = Palette.white.withValues(alpha: 0.55);
+    _star.color = Palette.white.withValues(alpha: 0.35);
     final starShift = camX * 0.04 * zoom;
     for (var i = 0; i < _stars; i++) {
       final x = (_starX[i] * w * 1.5 - starShift) % (w * 1.5);

@@ -116,6 +116,7 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
   double _shakeTime = 0;
   double _nudge = 0;
   bool _paused = false;
+  bool _launched = false;
 
   /// Current settings.
   GameSettings get settings => _settings;
@@ -171,6 +172,7 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
     _autoFlips.clear();
     _autoPressed = -1;
     _reportedOver = false;
+    _launched = false;
     _trauma = 0;
     _nudge = 0;
     clock.reset();
@@ -229,6 +231,10 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
       }
     }
     alpha = clock.alpha;
+    if (!_launched && run.steps > 0) {
+      _launched = true;
+      _launch();
+    }
     _handleEvents();
 
     final bullet = run.bullet;
@@ -316,6 +322,9 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
         case RunEventType.comboUp:
           _effects.popup(e.x, e.y - 90, 'x${e.value}', bad: false);
           _sfx(Sfx.comboStep, pitch: 1 + (e.value - 2) * 0.06);
+        case RunEventType.nearMiss:
+          _effects.popup(e.x, e.y - 46, 'CLOSE +${e.value}', bad: false);
+          _sfx(Sfx.uiClick, pitch: 1.6);
         case RunEventType.milestone:
           _flash.milestone();
           _effects.ring(e.x, e.y, Palette.gold, radius: 260, life: 0.6);
@@ -323,6 +332,18 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
       }
     }
     events.clear();
+  }
+
+  /// The opening shot: muzzle flash, a kick and a burst of sparks.
+  void _launch() {
+    final b = run.bullet;
+    _effects
+      ..ring(b.x - 30, b.y, Palette.gold, radius: 120, life: 0.45)
+      ..ring(b.x - 30, b.y, Palette.white, life: 0.3)
+      ..burst(b.x - 30, b.y, Palette.orange, count: 30, speed: 520);
+    _flash.milestone();
+    _addTrauma(0.45);
+    _sfx(Sfx.shot);
   }
 
   void _breakProp(ActorKind kind, double x, double y) {

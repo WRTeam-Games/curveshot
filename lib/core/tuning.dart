@@ -59,6 +59,14 @@ abstract final class GameTuning {
   /// (1280 units wide) in about 3.5 s.
   static const double startSpeed = 366;
 
+  /// Extra speed at the very start, as a fraction of [startSpeed]. The run
+  /// opens with the bullet just fired, then it eases off before the long
+  /// climb to [maxSpeed].
+  static const double launchBoost = 0.9;
+
+  /// Meters over which the launch boost fades away.
+  static const double launchFadeMeters = 12;
+
   /// Speed cap as a multiple of [startSpeed].
   static const double maxSpeedFactor = 1.9;
 
@@ -107,7 +115,7 @@ abstract final class GameTuning {
   static const int trailSampleEvery = 2;
 
   /// Width of the trail ribbon at the bullet, in world units.
-  static const double trailWidth = 18;
+  static const double trailWidth = 13;
 
   // ---------------------------------------------------------------------------
   // Surface sparks
@@ -155,7 +163,7 @@ abstract final class GameTuning {
   static const double chunkReleaseBehind = 1400;
 
   /// Width of the empty runway at the start of every run.
-  static const double runwayWidth = 1600;
+  static const double runwayWidth = 2600;
 
   /// Shortest and longest pattern segment.
   static const double segmentMinWidth = 620;
@@ -167,7 +175,7 @@ abstract final class GameTuning {
   static const double introBreatherWidth = 420;
 
   /// A breather is forced after this many pattern segments in a row.
-  static const int segmentsPerBreather = 5;
+  static const int segmentsPerBreather = 3;
 
   /// Safe-path flips are at least this far apart, in seconds.
   static const double minFlipInterval = 0.36;
@@ -334,7 +342,7 @@ abstract final class GameTuning {
 
   /// A bad guy counts as "on the path" if the path passes this close to the
   /// surface he stands on.
-  static const double badGuyPathReach = 140;
+  static const double badGuyPathReach = 72;
 
   /// Good guys keep at least this far past the bullet's reach from the
   /// safe path, so following it never forces a penalty.
@@ -357,6 +365,13 @@ abstract final class GameTuning {
 
   /// Points for a target board.
   static const int targetPoints = 75;
+
+  /// The bullet passing this close to an obstacle without touching it
+  /// counts as a near miss, in world units past the bullet's radius.
+  static const double nearMissGap = 22;
+
+  /// Points for a near miss.
+  static const int nearMissPoints = 15;
 
   /// Distance between milestone moments, in meters.
   static const double milestoneMeters = 500;

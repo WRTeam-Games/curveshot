@@ -20,8 +20,10 @@ CurveShot is a one-button arcade mini game made for people walking up to a Cloud
 - **Blue stickmen** (raised arms, halo) are good guys: hitting one costs 150 points and resets your combo.
 - **Props** (crates, barrels, glass, bottles, targets) are worth 25 to 75 points and keep the combo going.
 - **Combo:** each kill or prop within 2.5 s of the last raises the multiplier, up to x8.
+- **Near misses:** skim past an obstacle without touching it for +15.
+- **Score** is the only number that matters: it climbs as you fly and jumps with every kill, prop and near miss.
 - **Shields:** you start with 3. Each obstacle hit costs one. Lose the last one and the run ends.
-- The run is endless. Speed rises slowly to a cap, then the level keeps getting busier.
+- The run is endless. It opens with a fast shot, eases off for the first stretch, then speeds up little by little to a cap while the level keeps getting busier.
 
 ## Requirements
 
@@ -72,9 +74,11 @@ Tagging a commit `v*` runs the release workflow, which builds Android, Web, Wind
 
 ## How the level is generated
 
-The level builds itself in chunks about 1.5 screens wide, from a seed (the same seed always gives the same level). For each chunk the generator first flies a simulated bullet through it with the real physics code and a human-like tapping rhythm. That flight is the *safe path*. Patterns then place obstacles anywhere except within a clearance of the safe path, so every chunk can be beaten. The clearance shrinks as you go but never below a fixed minimum. Bad guys are placed where the safe path rides close to a surface; good guys are kept off it, so following it never forces a penalty.
+The level builds itself in chunks about 1.5 screens wide, from a seed (the same seed always gives the same level). For each chunk the generator first flies a simulated bullet through it with the real physics code and a human-like tapping rhythm. That flight is the *safe path*. Patterns then place obstacles anywhere except within a clearance of the safe path, so every chunk can be beaten. The clearance shrinks as you go but never below a fixed minimum. Enemies are placed in formations built around the safe path: squads of bad guys stand in a line wherever it slides along the floor or ceiling, target trails trace its curve through open air, and good guys stand nearby as temptations but never on it, so following it never forces a penalty.
 
 Two tests check this: one generates 10,000 chunks and verifies that no obstacle ever comes near the safe path, and another replays the safe path's taps through a real run for six minutes without a single obstacle hit or good guy hit.
+
+Everything in the level is drawn from one material: dark steel panels with a cool rim light. Obstacles grow out of the floor and ceiling in that same steel, and only the parts that hurt (spike tips, saw and cog teeth, crusher heads) glow hot.
 
 ## Project layout
 

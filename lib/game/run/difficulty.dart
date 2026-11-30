@@ -36,13 +36,22 @@ double _easeOut(double x, double span) {
   return 1 - math.pow(1 - t, 1.7).toDouble();
 }
 
-/// Forward speed at [distanceMeters]. Rises little by little, then caps at
-/// [GameTuning.maxSpeed]. Allocation-free, so it runs every sim step.
-double speedAt(double distanceMeters) => lerpDouble(
-  GameTuning.startSpeed,
-  GameTuning.maxSpeed,
-  _easeOut(math.max(0, distanceMeters), GameTuning.speedRampMeters),
-);
+/// Forward speed at [distanceMeters]. The run opens fast (the bullet was
+/// just fired), eases off over the first few meters, then rises little by
+/// little to [GameTuning.maxSpeed]. Allocation-free, so it runs every step.
+double speedAt(double distanceMeters) {
+  final d = math.max(0, distanceMeters).toDouble();
+  final ramp = lerpDouble(
+    GameTuning.startSpeed,
+    GameTuning.maxSpeed,
+    _easeOut(d, GameTuning.speedRampMeters),
+  );
+  final launch =
+      GameTuning.startSpeed *
+      GameTuning.launchBoost *
+      math.exp(-d / GameTuning.launchFadeMeters);
+  return math.min(GameTuning.maxSpeed * 1.15, ramp + launch);
+}
 
 /// Every difficulty parameter at [distanceMeters]. Pure function.
 ///

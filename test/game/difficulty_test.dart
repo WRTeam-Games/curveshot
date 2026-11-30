@@ -3,19 +3,31 @@ import 'package:curveshot/game/run/difficulty.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('speed starts at start speed, rises and caps', () {
-    expect(speedAt(0), GameTuning.startSpeed);
-    var last = 0.0;
-    for (var m = 0.0; m < 10000; m += 25) {
+  test('speed launches fast, eases off, then climbs to the cap', () {
+    final launch = speedAt(0);
+    expect(
+      launch,
+      closeTo(GameTuning.startSpeed * (1 + GameTuning.launchBoost), 1e-6),
+    );
+    // Find the slowest point after the launch.
+    var slowest = launch;
+    var slowestAt = 0;
+    for (var m = 0; m <= 300; m++) {
+      final s = speedAt(m.toDouble());
+      if (s < slowest) {
+        slowest = s;
+        slowestAt = m;
+      }
+    }
+    expect(slowest, lessThan(launch * 0.65));
+    expect(slowestAt, inInclusiveRange(20, 120));
+    // From there it only rises, and caps.
+    var last = slowest;
+    for (var m = slowestAt + 0.0; m < 10000; m += 25) {
       final s = speedAt(m);
-      expect(s, greaterThanOrEqualTo(last));
-      expect(s, lessThanOrEqualTo(GameTuning.maxSpeed + 1e-9));
+      expect(s, greaterThanOrEqualTo(last - 1e-9));
       last = s;
     }
-    expect(
-      speedAt(GameTuning.speedRampMeters),
-      closeTo(GameTuning.maxSpeed, 1e-6),
-    );
     expect(speedAt(1000000), closeTo(GameTuning.maxSpeed, 1e-6));
   });
 
