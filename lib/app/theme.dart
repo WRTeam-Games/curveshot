@@ -19,6 +19,52 @@ ThemeData buildTheme() {
       bodyColor: Palette.white,
       displayColor: Palette.white,
     ),
+    sliderTheme: const SliderThemeData(
+      trackHeight: 8,
+      activeTrackColor: Palette.cyan,
+      inactiveTrackColor: Palette.steel,
+      thumbColor: Palette.white,
+      overlayColor: Color(0x332CEBFF),
+      thumbShape: RoundSliderThumbShape(enabledThumbRadius: 12),
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? Palette.night : Palette.muted,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? Palette.cyan : Palette.steel,
+      ),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? Palette.cyan : Palette.muted,
+      ),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+        ),
+        textStyle: const WidgetStatePropertyAll(
+          TextStyle(
+            fontFamily: 'Orbitron',
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.5,
+          ),
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (s) =>
+              s.contains(WidgetState.selected) ? Palette.night : Palette.cyan,
+        ),
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (s) =>
+              s.contains(WidgetState.selected) ? Palette.cyan : Palette.ground,
+        ),
+        iconColor: const WidgetStatePropertyAll(Palette.night),
+        side: const WidgetStatePropertyAll(
+          BorderSide(color: Palette.cyan, width: 1.5),
+        ),
+      ),
+    ),
   );
 }
 

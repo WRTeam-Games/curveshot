@@ -117,7 +117,6 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
   double _fps = 60;
   double _trauma = 0;
   double _shakeTime = 0;
-  double _nudge = 0;
   bool _paused = false;
   bool _launched = false;
 
@@ -178,7 +177,6 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
     runOver.value = false;
     _launched = false;
     _trauma = 0;
-    _nudge = 0;
     clock.reset();
     _trail.reset();
     _effects.clear();
@@ -283,7 +281,6 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
       switch (e.type) {
         case RunEventType.flip:
           _effects.ring(e.x, e.y, Palette.cyan, radius: 60, life: 0.28);
-          _nudge = -e.value * 10.0;
           _sfx(Sfx.flip, pitch: e.value < 0 ? 1.08 : 0.94);
         case RunEventType.badKill:
           _effects
@@ -405,8 +402,6 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
       final shake = _trauma * _trauma * 16;
       offX = math.sin(_shakeTime * 53) * shake;
       offY = math.cos(_shakeTime * 41) * shake;
-      _nudge *= math.exp(-dt * 9);
-      offY += _nudge;
     }
     // Viewfinder.position returns a copy; write the transform directly so
     // the camera moves without allocating a vector each frame.

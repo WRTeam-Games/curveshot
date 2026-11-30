@@ -348,9 +348,6 @@ abstract final class GameTuning {
   /// safe path, so following it never forces a penalty.
   static const double goodGuyPathGap = 24;
 
-  /// Hit-stop on a kill, in seconds.
-  static const double killHitStop = 0.05;
-
   /// Points for each prop type.
   static const int cratePoints = 25;
 

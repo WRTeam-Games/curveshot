@@ -108,7 +108,12 @@ void main() {
           pressed = run.steps;
           run.requestFlip();
         }
+        final kills = run.scoring.badKills;
         run.step(_dt);
+        // Kills never freeze the sim: the bullet keeps its momentum.
+        if (run.scoring.badKills > kills) {
+          expect(run.frozen, isFalse, reason: 'seed $seed');
+        }
       }
       expect(run.obstacleHits, 0, reason: 'seed $seed');
       expect(run.scoring.goodHits, 0, reason: 'seed $seed');

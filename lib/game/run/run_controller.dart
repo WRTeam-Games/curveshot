@@ -228,8 +228,8 @@ class RunController {
     switch (a.kind) {
       case ActorKind.badGuy:
         points = scoring.badGuyKilled();
+        // No hit-stop: the bullet tears straight through at full speed.
         type = RunEventType.badKill;
-        hitStop = GameTuning.killHitStop;
       case ActorKind.goodGuy:
         points = scoring.goodGuyHit();
         type = RunEventType.goodHit;
