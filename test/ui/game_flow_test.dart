@@ -61,5 +61,12 @@ void main() {
     expect(identical(_game(tester), first), isFalse);
     expect(find.byType(Hud), findsOneWidget);
     expect(find.text('PLAY AGAIN'), findsNothing);
+
+    // The next player starts with an empty name, not the last one.
+    _game(tester).endRun();
+    await _frames(tester);
+    expect(find.text('ENTER YOUR NAME'), findsOneWidget);
+    expect(find.text('_'), findsOneWidget);
+    expect(find.text('BA_'), findsNothing);
   });
 }

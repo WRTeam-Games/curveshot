@@ -20,9 +20,9 @@ CurveShot is a one-button arcade mini game made for people walking up to a Cloud
 - **Blue stickmen** (raised arms, halo) are good guys: hitting one costs twice what a bad guy would have paid at that moment, and resets your combo.
 - **Targets** (the round boards in mid-air) are harder to hit: +150 points times your combo.
 - **Props** (crates, barrels, glass, bottles) are worth 25 to 60 points and keep the combo going.
-- **Levels:** every 250 m the level goes up by one, and every kill, target, prop, near miss and penalty is multiplied by the level. The HUD shows it under the score.
+- **Levels:** every 250 m the level goes up by one, and every kill, target, prop, near miss and penalty is multiplied by the level.
 - **Combo:** each kill or prop within 2.5 s of the last raises the multiplier, with no upper limit.
-- **Near misses:** skim past an obstacle without touching it for +15 (times the level).
+- **Near misses:** skim past an obstacle without touching it for +50 (times the level).
 - **Score** is the only number that matters: it climbs one point per meter and jumps with every kill, prop and near miss.
 - **Shields:** you start with 3. Each obstacle hit costs one. Lose the last one and the run ends.
 - The run is endless. It opens with a fast shot, eases off for the first stretch, then speeds up to more than twice the starting speed over about 1.2 km while the level keeps getting busier.

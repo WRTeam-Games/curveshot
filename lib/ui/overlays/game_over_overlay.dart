@@ -6,7 +6,6 @@ import 'package:curveshot/app/version.dart';
 import 'package:curveshot/data/leaderboard/leaderboard_entry.dart';
 import 'package:curveshot/data/leaderboard/leaderboard_notifier.dart';
 import 'package:curveshot/data/leaderboard/name_rules.dart';
-import 'package:curveshot/data/settings/settings_notifier.dart';
 import 'package:curveshot/game/curveshot_game.dart';
 import 'package:curveshot/services/audio_service.dart';
 import 'package:curveshot/ui/widgets/hud.dart';
@@ -63,7 +62,7 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
   @override
   void initState() {
     super.initState();
-    _name = ref.read(settingsProvider.notifier).current.lastName;
+    // Every run starts with an empty name: the next player types their own.
     _restartIdle();
     // The game widget already holds keyboard focus, so `autofocus` alone
     // never moves it here. Take it once the overlay is on screen.
@@ -140,11 +139,6 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
       appVersion: appVersion,
     );
     final rank = await ref.read(leaderboardProvider.notifier).add(entry);
-    if (!guest) {
-      await ref
-          .read(settingsProvider.notifier)
-          .change((s) => s.copyWith(lastName: name));
-    }
     final all = ref.read(leaderboardProvider).value ?? const [];
     final today = boardEntries(all, BoardView.today, limit: 1 << 30);
     if (!mounted) return;

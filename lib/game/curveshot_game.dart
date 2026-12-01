@@ -333,9 +333,7 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
           _sfx(Sfx.uiClick, pitch: 1.6);
         case RunEventType.milestone:
           _flash.milestone();
-          _effects
-            ..ring(e.x, e.y, Palette.gold, radius: 260, life: 0.6)
-            ..popup(e.x + 260, e.y - 120, 'LEVEL ${e.value + 1}', bad: false);
+          _effects.ring(e.x, e.y, Palette.gold, radius: 260, life: 0.6);
           _sfx(Sfx.milestone);
       }
     }
@@ -429,7 +427,6 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
       score: s.score,
       combo: s.combo,
       comboFraction: (s.comboFraction * 20).round() / 20,
-      level: s.level,
     );
     if (next != hud.value) hud.value = next;
   }
@@ -517,7 +514,6 @@ class HudData {
     this.score = 0,
     this.combo = 1,
     this.comboFraction = 0,
-    this.level = 1,
   });
 
   /// Shields left.
@@ -535,9 +531,6 @@ class HudData {
   /// Combo time left, 0 to 1, in 5 % steps.
   final double comboFraction;
 
-  /// Points level (multiplies every kill, prop and near miss).
-  final int level;
-
   @override
   bool operator ==(Object other) =>
       other is HudData &&
@@ -545,12 +538,10 @@ class HudData {
       other.meters == meters &&
       other.score == score &&
       other.combo == combo &&
-      other.comboFraction == comboFraction &&
-      other.level == level;
+      other.comboFraction == comboFraction;
 
   @override
-  int get hashCode =>
-      Object.hash(shields, meters, score, combo, comboFraction, level);
+  int get hashCode => Object.hash(shields, meters, score, combo, comboFraction);
 }
 
 /// Values for the debug overlay.

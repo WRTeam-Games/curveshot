@@ -374,7 +374,7 @@ abstract final class GameTuning {
   static const double nearMissGap = 22;
 
   /// Points for a near miss.
-  static const int nearMissPoints = 15;
+  static const int nearMissPoints = 50;
 
   /// Distance between milestones, in meters. Each one raises the points
   /// level by one.
