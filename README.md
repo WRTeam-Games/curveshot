@@ -17,14 +17,16 @@ CurveShot is a one-button arcade mini game made for people walking up to a Cloud
 | Menus | Touch, mouse, Tab/arrow keys and Enter, or a gamepad |
 
 - **Red stickmen** (visor, gun, wide stance) are bad guys: +100 points times your combo.
-- **Blue stickmen** (raised arms, halo) are good guys: hitting one costs 150 points and resets your combo.
+- **Blue stickmen** (raised arms, halo) are good guys: hitting one costs twice what a bad guy would have paid at that moment, and resets your combo.
 - **Targets** (the round boards in mid-air) are harder to hit: +150 points times your combo.
 - **Props** (crates, barrels, glass, bottles) are worth 25 to 60 points and keep the combo going.
+- **Levels:** every 250 m the level goes up by one, and every kill, target, prop, near miss and penalty is multiplied by the level. The HUD shows it under the score.
 - **Combo:** each kill or prop within 2.5 s of the last raises the multiplier, with no upper limit.
-- **Near misses:** skim past an obstacle without touching it for +15.
-- **Score** is the only number that matters: it climbs as you fly and jumps with every kill, prop and near miss.
+- **Near misses:** skim past an obstacle without touching it for +15 (times the level).
+- **Score** is the only number that matters: it climbs one point per meter and jumps with every kill, prop and near miss.
 - **Shields:** you start with 3. Each obstacle hit costs one. Lose the last one and the run ends.
-- The run is endless. It opens with a fast shot, eases off for the first stretch, then speeds up little by little to a cap while the level keeps getting busier.
+- The run is endless. It opens with a fast shot, eases off for the first stretch, then speeds up to more than twice the starting speed over about 1.2 km while the level keeps getting busier.
+- When the bullet reaches the floor or ceiling it levels out and slides along it.
 
 ## Requirements
 

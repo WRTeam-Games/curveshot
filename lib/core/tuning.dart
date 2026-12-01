@@ -46,29 +46,28 @@ abstract final class GameTuning {
   // Bullet
   // ---------------------------------------------------------------------------
 
-  /// Gravity acceleration in units/s². Soft on purpose: the bullet crosses
-  /// half the screen from rest in about 0.85 s, so each flip draws a long,
-  /// gentle curve.
-  static const double gravity = 1400;
+  /// Gravity acceleration in units/s². The bullet crosses half the screen
+  /// from rest in about 0.66 s: curves are smooth but answer quickly.
+  static const double gravity = 2000;
 
-  /// Vertical speed cap in units/s. Keeps the climb angle at about 55° at
-  /// the start speed and under 40° at top speed.
-  static const double maxFallSpeed = 520;
+  /// Vertical speed cap in units/s. Keeps the climb angle at about 56° at
+  /// the start speed and about 35° at top speed.
+  static const double maxFallSpeed = 700;
 
   /// Run speed at the start of a run, in units/s. Crosses a 16:9 screen
-  /// (1280 units wide) in about 3.5 s.
-  static const double startSpeed = 366;
+  /// (1280 units wide) in about 2.7 s.
+  static const double startSpeed = 470;
 
   /// Extra speed at the very start, as a fraction of [startSpeed]. The run
   /// opens with the bullet just fired, then it eases off before the long
   /// climb to [maxSpeed].
-  static const double launchBoost = 0.9;
+  static const double launchBoost = 0.7;
 
   /// Meters over which the launch boost fades away.
   static const double launchFadeMeters = 12;
 
   /// Speed cap as a multiple of [startSpeed].
-  static const double maxSpeedFactor = 1.9;
+  static const double maxSpeedFactor = 2.1;
 
   /// Speed cap in units/s.
   static const double maxSpeed = startSpeed * maxSpeedFactor;
@@ -82,6 +81,11 @@ abstract final class GameTuning {
   /// How fast the nose turns toward the velocity direction, per second.
   /// Higher is snappier.
   static const double rotationSharpness = 24;
+
+  /// Within this distance of the floor or ceiling the nose levels out, so
+  /// the bullet lands flat and slides sideways instead of diving nose-first
+  /// into the surface.
+  static const double landingFlare = 70;
 
   /// Starting x of the bullet in world units.
   static const double bulletStartX = 0;
@@ -102,7 +106,7 @@ abstract final class GameTuning {
 
   /// Horizontal position of the bullet on screen, as a fraction of the view
   /// width from the left. Leaves more room to see what's coming.
-  static const double cameraLeadFraction = 0.28;
+  static const double cameraLeadFraction = 0.22;
 
   // ---------------------------------------------------------------------------
   // Trail
@@ -202,7 +206,7 @@ abstract final class GameTuning {
   static const double clearanceRampMeters = 1500;
 
   /// Meters over which speed rises to [maxSpeed].
-  static const double speedRampMeters = 1800;
+  static const double speedRampMeters = 1200;
 
   /// Obstacle density at the start, 0 to 1.
   static const double startDensity = 0.35;
@@ -372,8 +376,9 @@ abstract final class GameTuning {
   /// Points for a near miss.
   static const int nearMissPoints = 15;
 
-  /// Distance between milestone moments, in meters.
-  static const double milestoneMeters = 500;
+  /// Distance between milestones, in meters. Each one raises the points
+  /// level by one.
+  static const double milestoneMeters = 250;
 
   // ---------------------------------------------------------------------------
   // Run rules
@@ -395,8 +400,9 @@ abstract final class GameTuning {
   /// Base points for killing a bad guy, multiplied by the combo.
   static const int badGuyPoints = 100;
 
-  /// Points lost for hitting a good guy.
-  static const int goodGuyPenalty = 150;
+  /// Hitting a good guy costs this many times what killing a bad guy would
+  /// have paid at that moment (same combo and level).
+  static const int goodGuyPenaltyFactor = 2;
 
   /// Time window to keep a combo going, in seconds.
   static const double comboWindow = 2.5;

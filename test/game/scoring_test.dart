@@ -34,12 +34,14 @@ void main() {
     expect(s.badGuyKilled(), GameTuning.badGuyPoints);
   });
 
-  test('good guy costs points, resets combo, never below zero', () {
+  test('good guy costs twice a kill, resets combo, never below zero', () {
     final s = Scoring()
-      ..addDistance(100)
+      ..addDistance(5000)
       ..badGuyKilled()
       ..badGuyKilled();
-    expect(s.goodGuyHit(), -GameTuning.goodGuyPenalty);
+    // Combo x2 at level 21: a kill would pay 100 * 2 * 21.
+    expect(s.level, 21);
+    expect(s.goodGuyHit(), -2 * GameTuning.badGuyPoints * 2 * 21);
     expect(s.combo, 1);
     final low = Scoring()
       ..addDistance(20)
@@ -65,5 +67,19 @@ void main() {
     expect(s.targetHit(), GameTuning.targetPoints * 2);
     expect(s.propsBroken, 2);
     expect(GameTuning.targetPoints, greaterThan(GameTuning.badGuyPoints));
+  });
+
+  test('every milestone raises the points level for all events', () {
+    final s = Scoring();
+    expect(s.level, 1);
+    expect(s.propBroken(25), 25);
+    s
+      ..tick(GameTuning.comboWindow + 1)
+      ..addDistance(GameTuning.milestoneMeters * 3);
+    expect(s.level, 4);
+    expect(s.badGuyKilled(), GameTuning.badGuyPoints * 4);
+    expect(s.propBroken(25), 25 * 4);
+    expect(s.targetHit(), GameTuning.targetPoints * 3 * 4);
+    expect(s.nearMiss(), GameTuning.nearMissPoints * 4);
   });
 }

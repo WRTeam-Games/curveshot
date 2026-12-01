@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:curveshot/core/tuning.dart';
 import 'package:curveshot/game/bullet/bullet_body.dart';
 import 'package:curveshot/game/run/run_controller.dart';
@@ -40,7 +42,7 @@ void main() {
       expect(body.vy, GameTuning.maxFallSpeed);
     });
 
-    test('crosses half the screen from rest in about 0.85 s', () {
+    test('crosses half the screen from rest in about 0.66 s', () {
       final body = BulletBody(floorY: 1000000000);
       final startY = body.y;
       var t = 0.0;
@@ -48,7 +50,25 @@ void main() {
         body.step(_dt, GameTuning.startSpeed);
         t += _dt;
       }
-      expect(t, closeTo(0.85, 0.08));
+      expect(t, closeTo(0.66, 0.06));
+    });
+
+    test('lands flat on the floor instead of nose-first', () {
+      final body = BulletBody();
+      var steepest = 0.0;
+      for (var i = 0; i < 240; i++) {
+        body.step(_dt, GameTuning.startSpeed);
+        steepest = math.max(steepest, body.angle);
+        // The nose never points into the floor more than the room allows.
+        final room = GameTuning.floorY - GameTuning.bulletRadius - body.y;
+        expect(
+          math.sin(body.angle),
+          lessThanOrEqualTo(room / GameTuning.landingFlare + 1e-9),
+        );
+      }
+      expect(steepest, greaterThan(0.5), reason: 'it did dive in mid-air');
+      expect(body.contact, SurfaceContact.floor);
+      expect(body.angle, 0);
     });
 
     test('reaches the ceiling after a flip', () {

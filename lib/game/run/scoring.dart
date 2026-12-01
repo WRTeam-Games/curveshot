@@ -35,6 +35,10 @@ class Scoring {
   int get score =>
       math.max(0, countedMeters * GameTuning.pointsPerMeter + eventPoints);
 
+  /// Points level: 1 at the start, +1 at every milestone. Every kill, prop,
+  /// target and near miss is multiplied by it.
+  int get level => 1 + countedMeters ~/ GameTuning.milestoneMeters;
+
   /// Fraction of the combo window left, 0 to 1.
   double get comboFraction =>
       combo <= 1 ? 0 : (comboTimer / GameTuning.comboWindow).clamp(0.0, 1.0);
@@ -73,7 +77,7 @@ class Scoring {
   int badGuyKilled() {
     _bumpCombo();
     badKills++;
-    final points = GameTuning.badGuyPoints * combo;
+    final points = GameTuning.badGuyPoints * combo * level;
     eventPoints += points;
     return points;
   }
@@ -81,10 +85,16 @@ class Scoring {
   /// A good guy was hit. Returns the (negative) points.
   int goodGuyHit() {
     goodHits++;
+    // Twice what a bad guy would have paid right now, at this combo.
+    final penalty =
+        GameTuning.goodGuyPenaltyFactor *
+        GameTuning.badGuyPoints *
+        combo *
+        level;
     _resetCombo();
     // Keep the total from going below zero.
     final before = score;
-    eventPoints -= GameTuning.goodGuyPenalty;
+    eventPoints -= penalty;
     final after = score;
     if (after == 0) {
       eventPoints = -countedMeters * GameTuning.pointsPerMeter;
@@ -97,7 +107,7 @@ class Scoring {
   int targetHit() {
     _bumpCombo();
     propsBroken++;
-    final points = GameTuning.targetPoints * combo;
+    final points = GameTuning.targetPoints * combo * level;
     eventPoints += points;
     return points;
   }
@@ -106,14 +116,16 @@ class Scoring {
   int propBroken(int points) {
     _bumpCombo();
     propsBroken++;
-    eventPoints += points;
-    return points;
+    final scaled = points * level;
+    eventPoints += scaled;
+    return scaled;
   }
 
   /// The bullet skimmed past an obstacle. Doesn't touch the combo.
   int nearMiss() {
-    eventPoints += GameTuning.nearMissPoints;
-    return GameTuning.nearMissPoints;
+    final points = GameTuning.nearMissPoints * level;
+    eventPoints += points;
+    return points;
   }
 
   /// The bullet hit an obstacle.

@@ -30,6 +30,7 @@ class BulletBody {
     this.gravity = GameTuning.gravity,
     this.maxFallSpeed = GameTuning.maxFallSpeed,
     this.rotationSharpness = GameTuning.rotationSharpness,
+    this.landingFlare = GameTuning.landingFlare,
   }) {
     reset();
   }
@@ -51,6 +52,9 @@ class BulletBody {
 
   /// How quickly the nose turns toward the direction of travel.
   final double rotationSharpness;
+
+  /// Distance from a surface over which the nose levels out.
+  final double landingFlare;
 
   /// Position.
   double x = 0;
@@ -134,6 +138,11 @@ class BulletBody {
 
     final target = math.atan2(vy, vx);
     angle += wrapAngle(target - angle) * damp(rotationSharpness, dt);
+    // Level the nose near a surface: it may only tilt toward the floor or
+    // ceiling as far as there is room, so the bullet lands flat and slides.
+    final down = math.asin(math.min(1, (bottom - y) / landingFlare));
+    final up = math.asin(math.min(1, (y - top) / landingFlare));
+    angle = angle.clamp(-up, down);
   }
 
   /// Interpolated x for rendering between steps.

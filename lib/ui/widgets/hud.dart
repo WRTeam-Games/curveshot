@@ -34,7 +34,14 @@ class Hud extends StatelessWidget {
               const SizedBox(width: 8),
               IgnorePointer(child: _Combo(data: data)),
               const Spacer(),
-              IgnorePointer(child: RollingScore(score: data.score)),
+              IgnorePointer(
+                child: Column(
+                  children: [
+                    RollingScore(score: data.score),
+                    _Level(level: data.level),
+                  ],
+                ),
+              ),
               const Spacer(),
               IgnorePointer(child: _Shields(count: data.shields)),
             ],
@@ -173,6 +180,32 @@ class _Combo extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The points level under the score: every kill pays this many times more.
+class _Level extends StatelessWidget {
+  const new({required this.level});
+
+  final int level;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 250),
+      transitionBuilder: (child, a) => ScaleTransition(scale: a, child: child),
+      child: Text(
+        'LEVEL $level  ·  POINTS x$level',
+        key: ValueKey(level),
+        style: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 2,
+          color: level > 1 ? Palette.cyan : Palette.muted,
+          shadows: level > 1 ? neonShadows(Palette.cyan, strength: 0.3) : null,
         ),
       ),
     );
