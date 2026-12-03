@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:curveshot/core/math/geometry.dart';
 import 'package:curveshot/core/tuning.dart';
 
@@ -35,6 +37,15 @@ enum ActorKind {
     bottles => GameTuning.bottlesPoints,
     target => GameTuning.targetPoints,
     _ => 0,
+  };
+
+  /// Extra catch reach past the bullet's radius. Good guys get none, so
+  /// the forgiveness only ever helps the player.
+  double get hitAssist => switch (this) {
+    goodGuy => 0,
+    badGuy => GameTuning.badGuyHitAssist,
+    target => GameTuning.targetHitAssist,
+    _ => GameTuning.propHitAssist,
   };
 
   /// Hitbox width.
@@ -114,11 +125,57 @@ class Actor {
   /// True when the capsule `a→b` with radius [r] touches this actor.
   bool hitsCapsule(double ax, double ay, double bx, double by, double r) {
     if (!alive) return false;
+    final reach = r + kind.hitAssist;
     if (kind == ActorKind.target) {
-      final rr = w / 2 + r;
+      final rr = w / 2 + reach;
       return pointSegmentDistSq(centerX, centerY, ax, ay, bx, by) < rr * rr;
     }
-    return segmentRectDistSq(ax, ay, bx, by, x, y, x + w, y + h) < r * r;
+    return segmentRectDistSq(ax, ay, bx, by, x, y, x + w, y + h) <
+        reach * reach;
+  }
+
+  /// How far a target is drawn pulled toward a bullet [dist] away from its
+  /// centre, as a fraction of that distance (0 = in place).
+  ///
+  /// The pull starts [GameTuning.targetMagnetRange] outside the catch reach
+  /// and grows so that, at the moment of the catch, the drawn board just
+  /// touches the bullet. Cosmetic only: catching uses [hitsCapsule].
+  double magnetPull(double dist) {
+    if (kind != ActorKind.target) return 0;
+    const r = GameTuning.bulletRadius;
+    final touch = w / 2 + r;
+    final reach = touch + kind.hitAssist;
+    const range = GameTuning.targetMagnetRange;
+    if (dist >= reach + range || dist <= 0) return 0;
+    final full = 1 - touch / math.max(dist, reach);
+    final u = ((reach + range - dist) / range).clamp(0.0, 1.0);
+    return full * u * u * (3 - 2 * u);
+  }
+
+  /// Where a target is drawn this frame; see [magnetTo].
+  double drawX = 0;
+
+  /// Where a target is drawn this frame; see [magnetTo].
+  double drawY = 0;
+
+  /// Sets [drawX], [drawY] to the centre pulled toward the nearest point
+  /// of the bullet's capsule core `a→b` by [magnetPull].
+  void magnetTo(double ax, double ay, double bx, double by) {
+    final cx = centerX;
+    final cy = centerY;
+    final dx = bx - ax;
+    final dy = by - ay;
+    final len2 = dx * dx + dy * dy;
+    final t = len2 == 0
+        ? 0.0
+        : (((cx - ax) * dx + (cy - ay) * dy) / len2).clamp(0.0, 1.0);
+    final px = ax + dx * t;
+    final py = ay + dy * t;
+    final pull = magnetPull(
+      math.sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy)),
+    );
+    drawX = cx + (px - cx) * pull;
+    drawY = cy + (py - cy) * pull;
   }
 
   /// Squared distance from segment `a→b` to the hitbox.

@@ -7,11 +7,13 @@ import 'package:curveshot/ui/widgets/screen_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Music and effects volume, haptics, graphics quality, reduce motion and
-/// the debug overlay.
+/// What players can change: music and effects volume, reduce motion,
+/// vibration and the tutorial.
 ///
-/// On wide screens the settings sit in three panels side by side (Sound,
-/// Display, Gameplay) with the controls guide underneath.
+/// Technical options (graphics quality, the fps overlay) live in the hidden
+/// staff menu instead, so players only see what matters to them. On wide
+/// screens the settings sit in two panels side by side (Sound, Gameplay)
+/// with the controls guide underneath.
 class SettingsScreen extends ConsumerWidget {
   /// Creates the screen.
   const new({super.key});
@@ -72,34 +74,13 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
 
-    final display = NeonPanel(
-      title: 'DISPLAY',
-      icon: Icons.tv_rounded,
-      accent: Palette.magenta,
+    final gameplay = NeonPanel(
+      title: 'GAMEPLAY',
+      icon: Icons.sports_esports_rounded,
+      accent: Palette.gold,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SettingRow(
-            label: 'Graphics',
-            hint: 'Use Low on slow machines',
-            stacked: true,
-            control: Align(
-              alignment: Alignment.centerLeft,
-              child: SegmentedButton<GraphicsQuality>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(
-                    value: GraphicsQuality.high,
-                    label: Text('HIGH'),
-                  ),
-                  ButtonSegment(value: GraphicsQuality.low, label: Text('LOW')),
-                ],
-                selected: {s.quality},
-                onSelectionChanged: (v) =>
-                    set((s) => s.copyWith(quality: v.first)),
-              ),
-            ),
-          ),
           SettingRow(
             label: 'Reduce motion',
             hint: 'Less shake and flashing',
@@ -108,25 +89,6 @@ class SettingsScreen extends ConsumerWidget {
               onChanged: (v) => set((s) => s.copyWith(reduceMotion: v)),
             ),
           ),
-          SettingRow(
-            label: 'Show FPS',
-            hint: 'Debug overlay',
-            control: Switch(
-              value: s.showFps,
-              onChanged: (v) => set((s) => s.copyWith(showFps: v)),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    final gameplay = NeonPanel(
-      title: 'GAMEPLAY',
-      icon: Icons.sports_esports_rounded,
-      accent: Palette.gold,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
           SettingRow(
             label: 'Vibration',
             hint: 'On phones that support it',
@@ -180,8 +142,6 @@ class SettingsScreen extends ConsumerWidget {
               children: [
                 sound,
                 const SizedBox(height: 16),
-                display,
-                const SizedBox(height: 16),
                 gameplay,
                 const SizedBox(height: 16),
                 const _ControlsGuide(),
@@ -196,8 +156,6 @@ class SettingsScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Expanded(child: sound),
-                      const SizedBox(width: 20),
-                      Expanded(child: display),
                       const SizedBox(width: 20),
                       Expanded(child: gameplay),
                     ],

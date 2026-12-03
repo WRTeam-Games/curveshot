@@ -369,6 +369,23 @@ abstract final class GameTuning {
   /// harder to hit and worth more.
   static const int targetPoints = 150;
 
+  /// Extra catch reach for target boards, in world units past the bullet's
+  /// radius. Sized so a tap about 10% early or late (of the time between
+  /// flips) still collects about nine targets in ten; the board is drawn
+  /// flying into the bullet so the catch never looks like a phantom hit.
+  static const double targetHitAssist = 80;
+
+  /// Extra catch reach for bad guys, so skimming just past a squad still
+  /// mows it down.
+  static const double badGuyHitAssist = 40;
+
+  /// Extra catch reach for crates, barrels, glass and bottles.
+  static const double propHitAssist = 28;
+
+  /// A target starts flying toward the bullet once the bullet is this much
+  /// further away than its catch reach.
+  static const double targetMagnetRange = 150;
+
   /// The bullet passing this close to an obstacle without touching it
   /// counts as a near miss, in world units past the bullet's radius.
   static const double nearMissGap = 22;

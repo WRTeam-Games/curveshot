@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:curveshot/app/palette.dart';
 import 'package:curveshot/data/leaderboard/leaderboard_entry.dart';
 import 'package:curveshot/data/leaderboard/leaderboard_notifier.dart';
+import 'package:curveshot/data/settings/game_settings.dart';
+import 'package:curveshot/data/settings/settings_notifier.dart';
 import 'package:curveshot/ui/widgets/leaderboard_table.dart';
 import 'package:curveshot/ui/widgets/neon_button.dart';
 import 'package:curveshot/ui/widgets/screen_frame.dart';
@@ -12,7 +14,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Hidden staff menu (hold the title logo for 3 s, or Ctrl+Shift+S):
 /// reset today's board, delete one entry, clear everything, and export
-/// the board as CSV to the clipboard.
+/// the board as CSV to the clipboard. Also holds the booth machine's
+/// technical options: low graphics quality and the fps overlay.
 class StaffScreen extends ConsumerWidget {
   /// Creates the screen.
   const new({super.key});
@@ -51,6 +54,9 @@ class StaffScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final all = ref.watch(leaderboardProvider).value ?? const [];
     final notifier = ref.read(leaderboardProvider.notifier);
+    final settings = ref.watch(settingsProvider).value ?? const GameSettings();
+    final settingsNotifier = ref.read(settingsProvider.notifier);
+    final lowQuality = settings.quality == GraphicsQuality.low;
 
     Future<void> delete(LeaderboardEntry e) async {
       if (await _confirm(context, 'Delete ${e.name} (${e.score})?')) {
@@ -104,6 +110,30 @@ class StaffScreen extends ConsumerWidget {
                     if (context.mounted) _toast(context, 'Leaderboard cleared');
                   }
                 },
+              ),
+              NeonButton(
+                label: lowQuality ? 'Graphics: Low' : 'Graphics: High',
+                color: Palette.magenta,
+                width: 230,
+                onPressed: () => unawaited(
+                  settingsNotifier.change(
+                    (s) => s.copyWith(
+                      quality: lowQuality
+                          ? GraphicsQuality.high
+                          : GraphicsQuality.low,
+                    ),
+                  ),
+                ),
+              ),
+              NeonButton(
+                label: settings.showFps ? 'FPS: On' : 'FPS: Off',
+                color: Palette.magenta,
+                width: 230,
+                onPressed: () => unawaited(
+                  settingsNotifier.change(
+                    (s) => s.copyWith(showFps: !s.showFps),
+                  ),
+                ),
               ),
             ],
           ),

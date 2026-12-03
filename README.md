@@ -2,7 +2,7 @@
 
 ![CurveShot gameplay](media/gameplay.gif)
 
-CurveShot is a one-button arcade mini game made for people walking up to a Cloud9 booth at an event. You are a neon bullet flying through an endless corridor. Tap to flip gravity: the bullet keeps its speed and curves smoothly up or down, riding the floor or the ceiling. Shoot through the red bad guys and break props for points, avoid the blue good guys, and dodge spikes, walls, cogs, saws and moving pillars. Anyone understands the control in seconds, every run ends with your name on a leaderboard stored on the device, and the title screen plays itself to pull the next player in.
+CurveShot is a one-button arcade mini game made for people walking up to a Cloud9 booth at an event. You are a neon bullet flying through an endless corridor. Tap to flip gravity: the bullet keeps its speed and curves smoothly up or down, riding the floor or the ceiling. Shoot through the red bad guys and break props for points, avoid the blue good guys, and dodge spikes, walls, cogs, saws and moving pillars (everything that hurts is marked in hazard red). Anyone understands the control in seconds, every run ends with your name on a leaderboard stored on the device, and the title screen plays itself to pull the next player in.
 
 **Play in the browser:** https://wrteam-games.github.io/curveshot/ (published by the Pages workflow on every push to `main`)
 
@@ -18,7 +18,7 @@ CurveShot is a one-button arcade mini game made for people walking up to a Cloud
 
 - **Red stickmen** (visor, gun, wide stance) are bad guys: +100 points times your combo.
 - **Blue stickmen** (raised arms, halo) are good guys: hitting one costs twice what a bad guy would have paid at that moment, and resets your combo.
-- **Targets** (the round boards in mid-air) are harder to hit: +150 points times your combo.
+- **Targets** (the round boards in mid-air) are worth more: +150 points times your combo. Get close and they fly into the bullet, so a slightly early or late tap still catches them.
 - **Props** (crates, barrels, glass, bottles) are worth 25 to 60 points and keep the combo going.
 - **Levels:** every 250 m the level goes up by one, and every kill, target, prop, near miss and penalty is multiplied by the level.
 - **Combo:** each kill or prop within 2.5 s of the last raises the multiplier, with no upper limit.
@@ -72,7 +72,9 @@ Tagging a commit `v*` runs the release workflow, which builds Android, Web, Wind
   - **Delete one entry:** press the bin icon next to it.
   - **Export CSV:** copy every entry as CSV to the clipboard, ready to paste into a spreadsheet.
   - **Clear all:** delete every run on this device (asks first).
-- **Settings:** music and effects volume, vibration, graphics quality (use Low on slow machines), reduce motion, and a debug FPS overlay.
+  - **Graphics:** switch between High and Low (use Low on slow machines).
+  - **FPS:** show or hide the debug FPS overlay.
+- **Settings** (for players): music and effects volume, reduce motion, vibration, and replaying the tutorial.
 - Names go through a simple profanity filter. The game pauses on its own if the window loses focus.
 
 ## How the level is generated

@@ -7,10 +7,11 @@ import 'package:curveshot/game/curveshot_game.dart';
 import 'package:curveshot/game/world/obstacles/obstacle.dart';
 import 'package:flame/components.dart';
 
-/// Draws every obstacle in the visible chunks, in the corridor's own
-/// material: dark steel grown out of the floor or ceiling with the same rim
-/// light. Only the parts that hurt glow hot. Cogs and saws hang from faint
-/// cables so they read as installed, not floating.
+/// Draws every obstacle in the visible chunks in dark steel grown out of
+/// the floor or ceiling. Everything here hurts, so it is marked in hazard
+/// red: walls, tunnel blocks and pillars carry warning stripes, red rims
+/// and hot caps, and spikes, cogs and saws glow hot on their edges. Cogs
+/// and saws hang from faint cables so they read as installed, not floating.
 ///
 /// Holds no rules: positions come from the obstacles' own motion functions.
 class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
@@ -36,11 +37,6 @@ class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
     ..strokeWidth = 2
     ..strokeJoin = StrokeJoin.round
     ..color = Palette.rim;
-  final Paint _rimGlow = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 10
-    ..blendMode = BlendMode.plus
-    ..color = Palette.rim.withValues(alpha: 0.12);
   final Paint _hot = Paint()
     ..style = PaintingStyle.stroke
     ..strokeWidth = 2.4
@@ -54,6 +50,20 @@ class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
     ..blendMode = BlendMode.plus
     ..color = Palette.hazard.withValues(alpha: 0.28);
   final Paint _hotFill = Paint()..color = Palette.hazard;
+  final Paint _stripe = Paint()
+    ..strokeWidth = 7
+    ..color = Palette.hazard.withValues(alpha: 0.2);
+  final Paint _wallRim = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2.4
+    ..strokeJoin = StrokeJoin.round
+    ..color = Palette.hazard;
+  final Paint _wallGlow = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 12
+    ..strokeJoin = StrokeJoin.round
+    ..blendMode = BlendMode.plus
+    ..color = Palette.hazard.withValues(alpha: 0.2);
   final Paint _cable = Paint()
     ..strokeWidth = 1.5
     ..color = const Color(0xFF2A2550);
@@ -114,24 +124,11 @@ class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
           case ObstacleKind.spikes:
             _drawSpikes(canvas, o, hq);
           case ObstacleKind.block:
-            _drawStructure(canvas, o.x, o.y, o.w, o.h, hq);
+            _drawStructure(canvas, o.x, o.y, o.w, o.h, hq, t);
           case ObstacleKind.pillar:
             final top = o.topAt(t);
             final bottom = o.bottomAt(t);
-            _drawStructure(canvas, o.x, top, o.w, bottom - top, hq);
-            // Hot crusher head at the free end.
-            final headY = o.onCeiling ? bottom - 6 : top;
-            canvas.drawRect(
-              Rect.fromLTWH(o.x + 3, headY, o.w - 6, 6),
-              _hotFill,
-            );
-            if (hq) {
-              canvas.drawLine(
-                Offset(o.x + 4, headY + 3),
-                Offset(o.x + o.w - 4, headY + 3),
-                _hotGlow,
-              );
-            }
+            _drawStructure(canvas, o.x, top, o.w, bottom - top, hq, t);
           case ObstacleKind.cog:
             _drawCable(canvas, o.x, o.y);
             _drawSpinner(canvas, o.x, o.y, o.radius, o.cogAngle(t), _cog, hq);
@@ -168,8 +165,11 @@ class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
     }
   }
 
-  /// A solid piece grown out of the floor or ceiling: same fill as the
-  /// band, rim light only on its exposed edges, panel seams across it.
+  /// A solid piece grown out of the floor or ceiling: the band's dark
+  /// steel, but marked as a hazard so it never reads like a breakable prop.
+  /// Red warning stripes run across its face, its exposed edges glow hazard
+  /// red instead of the corridor's cyan, and its free end carries a hot,
+  /// gently pulsing cap.
   void _drawStructure(
     Canvas canvas,
     double x,
@@ -177,15 +177,25 @@ class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
     double w,
     double h,
     bool hq,
+    double t,
   ) {
     final fromCeiling = y <= GameTuning.ceilingY + 0.5;
     final fromFloor = y + h >= GameTuning.floorY - 0.5;
     // Extend into the band so there is no seam where it attaches.
     final top = fromCeiling ? y - _band : y;
     final bottom = fromFloor ? y + h + _band : y + h;
+    // Diagonal warning stripes across the visible face.
     canvas
       ..drawRect(Rect.fromLTRB(x, top, x + w, bottom), _fill)
-      ..drawRect(Rect.fromLTRB(x + 5, top, x + w - 5, bottom), _face);
+      ..drawRect(Rect.fromLTRB(x + 5, top, x + w - 5, bottom), _face)
+      ..save()
+      ..clipRect(Rect.fromLTRB(x + 5, y, x + w - 5, y + h));
+    const step = 26.0;
+    final start = y - w - ((y - w) % step);
+    for (var sy = start; sy < y + h; sy += step) {
+      canvas.drawLine(Offset(x, sy + w), Offset(x + w, sy), _stripe);
+    }
+    canvas.restore();
     for (var sy = y + 40; sy < y + h - 10; sy += 56) {
       canvas.drawLine(Offset(x + 5, sy), Offset(x + w - 5, sy), _seam);
     }
@@ -205,8 +215,22 @@ class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
         ..lineTo(x + w, y)
         ..lineTo(x + w, y + h);
     }
-    if (hq) canvas.drawPath(path, _rimGlow);
-    canvas.drawPath(path, _rim);
+    if (hq) canvas.drawPath(path, _wallGlow);
+    canvas.drawPath(path, _wallRim);
+
+    // Hot cap on each free end (both ends for a floating block).
+    final pulse = 0.55 + 0.45 * math.sin(t * 6 + x * 0.01);
+    _hotFill.color = Palette.hazard.withValues(alpha: 0.65 + 0.35 * pulse);
+    if (!fromCeiling) _hotCap(canvas, x, y, w, hq);
+    if (!fromFloor) _hotCap(canvas, x, y + h - 6, w, hq);
+    _hotFill.color = Palette.hazard;
+  }
+
+  void _hotCap(Canvas canvas, double x, double y, double w, bool hq) {
+    canvas.drawRect(Rect.fromLTWH(x + 2, y, w - 4, 6), _hotFill);
+    if (hq) {
+      canvas.drawLine(Offset(x + 4, y + 3), Offset(x + w - 4, y + 3), _hotGlow);
+    }
   }
 
   void _drawSpikes(Canvas canvas, Obstacle o, bool hq) {

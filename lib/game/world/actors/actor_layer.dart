@@ -198,19 +198,32 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
       ..drawRRect(r, _stroke);
   }
 
+  /// A see-through pane in a warm gold frame with two white glints, so it
+  /// reads as a breakable prop and never as a hazard-red wall.
   void _glass(Canvas canvas, Actor a) {
-    final r = Rect.fromLTWH(a.x, a.y, a.w, a.h);
-    _fill.color = Palette.cyan.withValues(alpha: 0.16);
-    _stroke.color = Palette.white.withValues(alpha: 0.85);
-    _thin.color = Palette.white.withValues(alpha: 0.5);
+    final r = RRect.fromLTRBR(
+      a.x,
+      a.y,
+      a.x + a.w,
+      a.y + a.h,
+      const Radius.circular(3),
+    );
+    _fill.color = const Color(0xFF9FF6FF).withValues(alpha: 0.22);
+    _stroke.color = Palette.gold;
+    _thin.color = Palette.white.withValues(alpha: 0.75);
     canvas
-      ..drawRect(r, _fill)
+      ..drawRRect(r, _fill)
       ..drawLine(
-        Offset(a.x + 4, a.y + a.h * 0.2),
-        Offset(a.x + a.w - 4, a.y + a.h * 0.35),
+        Offset(a.x + 4, a.y + a.h * 0.18),
+        Offset(a.x + a.w - 4, a.y + a.h * 0.3),
         _thin,
       )
-      ..drawRect(r, _stroke);
+      ..drawLine(
+        Offset(a.x + 4, a.y + a.h * 0.36),
+        Offset(a.x + a.w - 6, a.y + a.h * 0.44),
+        _thin,
+      )
+      ..drawRRect(r, _stroke);
   }
 
   void _bottles(Canvas canvas, Actor a) {
@@ -234,7 +247,9 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
   }
 
   void _target(Canvas canvas, Actor a, double t) {
-    final c = Offset(a.centerX, a.centerY);
+    final run = game.run;
+    a.magnetTo(run.capsuleAX, run.capsuleAY, run.capsuleBX, run.capsuleBY);
+    final c = Offset(a.drawX, a.drawY);
     final pulse = 1 + math.sin(t * 5 + a.phase) * 0.04;
     final r = a.w / 2 * pulse;
     _fill.color = Palette.white;
