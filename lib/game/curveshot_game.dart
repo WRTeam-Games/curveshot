@@ -403,9 +403,9 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
         _sfx(Sfx.propGlass, pitch: 1.2);
       case ActorKind.target:
         _effects
-          ..ring(x, y, Palette.danger, radius: 90, life: 0.4)
+          ..ring(x, y, Palette.target, radius: 90, life: 0.4)
           ..ring(x, y, Palette.white, radius: 60, life: 0.3)
-          ..burst(x, y, Palette.gold, count: 16);
+          ..burst(x, y, Palette.target, count: 16);
         _sfx(Sfx.target);
       case ActorKind.badGuy || ActorKind.goodGuy || ActorKind.shield:
         break;

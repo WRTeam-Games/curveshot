@@ -43,6 +43,9 @@ abstract final class Palette {
   /// hazard-red obstacles, the cyan good guys or the gold props.
   static const Color enemy = Color(0xFFB8FF3C);
 
+  /// Target boards: electric violet, apart from every other colour in play.
+  static const Color target = Color(0xFFB46CFF);
+
   /// Bad news: penalties and errors.
   static const Color danger = Color(0xFFFF4D4D);
 

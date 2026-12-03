@@ -259,13 +259,13 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
     final r = a.w / 2 * pulse;
     _fill.color = Palette.white;
     canvas.drawCircle(c, r, _fill);
-    _fill.color = Palette.danger;
+    _fill.color = Palette.target;
     canvas
       ..drawCircle(c, r * 0.72, _fill)
       ..drawCircle(c, r * 0.28, _fill);
     _fill.color = Palette.white;
     canvas.drawCircle(c, r * 0.46, _fill);
-    _fill.color = Palette.danger;
+    _fill.color = Palette.target;
     canvas.drawCircle(c, r * 0.2, _fill);
     _stroke.color = Palette.gold;
     canvas.drawCircle(c, r, _stroke);
