@@ -313,6 +313,20 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
           _effects.popup(e.x, e.y - 40, '+${e.value}', bad: false);
           _addTrauma(0.12);
           if (!autopilot) haptics.light(enabled: _settings.haptics);
+        case RunEventType.shieldPickup:
+          _effects
+            ..ring(e.x, e.y, Palette.cyan, radius: 130, life: 0.5)
+            ..ring(e.x, e.y, Palette.white, life: 0.3)
+            ..burst(e.x, e.y, Palette.cyan, count: hq ? 18 : 10)
+            ..popup(
+              e.x,
+              e.y - 50,
+              e.value > 0 ? '+${e.value}' : '+SHIELD',
+              bad: false,
+            );
+          _addTrauma(0.12);
+          _sfx(Sfx.milestone, pitch: 1.25);
+          if (!autopilot) haptics.light(enabled: _settings.haptics);
         case RunEventType.obstacleHit:
           _effects
             ..sparks(e.x, e.y, Palette.danger, count: hq ? 26 : 12)
@@ -382,7 +396,7 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
           ..ring(x, y, Palette.white, radius: 60, life: 0.3)
           ..burst(x, y, Palette.gold, count: 16);
         _sfx(Sfx.target);
-      case ActorKind.badGuy || ActorKind.goodGuy:
+      case ActorKind.badGuy || ActorKind.goodGuy || ActorKind.shield:
         break;
     }
   }

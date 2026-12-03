@@ -41,6 +41,13 @@ class Chunk {
   /// Safe path samples (bullet centre).
   final Float64List pathY = Float64List(pathCapacity);
 
+  /// Lowest y of the safe path and its slightly mistimed copies at each
+  /// sample (see `SafePathSimulator`).
+  final Float64List pathLo = Float64List(pathCapacity);
+
+  /// Highest y of the safe path and its slightly mistimed copies.
+  final Float64List pathHi = Float64List(pathCapacity);
+
   /// Number of valid samples in [pathX] and [pathY].
   int pathCount = 0;
 

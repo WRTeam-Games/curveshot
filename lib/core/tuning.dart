@@ -369,11 +369,15 @@ abstract final class GameTuning {
   /// harder to hit and worth more.
   static const int targetPoints = 150;
 
-  /// Extra catch reach for target boards, in world units past the bullet's
-  /// radius. Sized so a tap about 10% early or late (of the time between
-  /// flips) still collects about nine targets in ten; the board is drawn
-  /// flying into the bullet so the catch never looks like a phantom hit.
-  static const double targetHitAssist = 80;
+  /// How far off a tap may be, as a fraction of the time since the last
+  /// flip, and still fly through every target. Targets (and shield orbs)
+  /// are only placed where the bullet still passes through them when the
+  /// tap before them comes this early or late.
+  static const double targetTimingSlack = 0.1;
+
+  /// Safety margin, in world units, between the widest mistimed path and
+  /// the edge of a target's hit circle.
+  static const double targetSlackMargin = 6;
 
   /// Extra catch reach for bad guys, so skimming just past a squad still
   /// mows it down.
@@ -381,10 +385,6 @@ abstract final class GameTuning {
 
   /// Extra catch reach for crates, barrels, glass and bottles.
   static const double propHitAssist = 28;
-
-  /// A target starts flying toward the bullet once the bullet is this much
-  /// further away than its catch reach.
-  static const double targetMagnetRange = 150;
 
   /// The bullet passing this close to an obstacle without touching it
   /// counts as a near miss, in world units past the bullet's radius.
@@ -406,6 +406,23 @@ abstract final class GameTuning {
 
   /// Invulnerability after losing a shield, in seconds.
   static const double invulnerableTime = 1.5;
+
+  // ---------------------------------------------------------------------------
+  // Shield orbs
+  // ---------------------------------------------------------------------------
+
+  /// Chance that a chunk gets a shield orb on its safe path.
+  static const double shieldOrbChance = 0.12;
+
+  /// Distance in meters before which no shield orb appears.
+  static const double shieldOrbFrom = 150;
+
+  /// Diameter of a shield orb's round hitbox.
+  static const double shieldOrbSize = 48;
+
+  /// Base points for a shield orb caught with every shield already full,
+  /// multiplied by the points level.
+  static const int shieldOrbPoints = 200;
 
   // ---------------------------------------------------------------------------
   // Scoring

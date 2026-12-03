@@ -18,10 +18,11 @@ CurveShot is a one-button arcade mini game made for people walking up to a Cloud
 
 - **Red stickmen** (visor, gun, wide stance) are bad guys: +100 points times your combo.
 - **Blue stickmen** (raised arms, halo) are good guys: hitting one costs twice what a bad guy would have paid at that moment, and resets your combo.
-- **Targets** (the round boards in mid-air) are worth more: +150 points times your combo. Get close and they fly into the bullet, so a slightly early or late tap still catches them.
+- **Targets** (the round boards in mid-air) are worth more: +150 points times your combo. They are placed so that if your last tap was up to about 10% early or late, you still fly through them.
 - **Props** (crates, barrels, glass, bottles) are worth 25 to 60 points and keep the combo going.
+- **Shield orbs** (the cyan orbs with a shield on them) turn up now and then on the safe path after the first 150 m. Catch one to get back a lost shield, up to 3; with all 3 shields already, it pays +200 points (times the level).
 - **Levels:** every 250 m the level goes up by one, and every kill, target, prop, near miss and penalty is multiplied by the level.
-- **Combo:** each kill or prop within 2.5 s of the last raises the multiplier, with no upper limit.
+- **Combo:** each kill or prop within 2.5 s of the last raises the multiplier, with no upper limit. The ring around the combo number shows how much of that window is left.
 - **Near misses:** skim past an obstacle without touching it for +50 (times the level).
 - **Score** is the only number that matters: it climbs one point per meter and jumps with every kill, prop and near miss.
 - **Shields:** you start with 3. Each obstacle hit costs one. Lose the last one and the run ends.

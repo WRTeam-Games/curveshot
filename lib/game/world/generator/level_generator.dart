@@ -93,6 +93,8 @@ class LevelGenerator {
       chunk.endX + pathMargin,
       chunk.pathX,
       chunk.pathY,
+      outLo: chunk.pathLo,
+      outHi: chunk.pathHi,
     );
     _path.dropBefore(chunk.endX - pathMargin);
 

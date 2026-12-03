@@ -211,18 +211,6 @@ class RunController {
   double _bx = 0;
   double _by = 0;
 
-  /// Back end of the bullet's capsule core after the last step.
-  double get capsuleAX => _ax;
-
-  /// Back end of the bullet's capsule core after the last step.
-  double get capsuleAY => _ay;
-
-  /// Nose end of the bullet's capsule core after the last step.
-  double get capsuleBX => _bx;
-
-  /// Nose end of the bullet's capsule core after the last step.
-  double get capsuleBY => _by;
-
   void _updateCapsule() {
     final c = math.cos(bullet.angle);
     final s = math.sin(bullet.angle);
@@ -248,6 +236,9 @@ class RunController {
       case ActorKind.target:
         points = scoring.targetHit();
         type = RunEventType.propBreak;
+      case ActorKind.shield:
+        points = _shieldPickup();
+        type = RunEventType.shieldPickup;
       case ActorKind.crate ||
           ActorKind.barrel ||
           ActorKind.glass ||
@@ -255,20 +246,24 @@ class RunController {
         points = scoring.propBroken(a.kind.propPoints);
         type = RunEventType.propBreak;
     }
-    // A caught target bursts where it is drawn: pulled into the bullet.
-    var ex = a.centerX;
-    var ey = a.centerY;
-    if (a.kind == ActorKind.target) {
-      a.magnetTo(_ax, _ay, _bx, _by);
-      ex = a.drawX;
-      ey = a.drawY;
-    }
+    final ex = a.centerX;
+    final ey = a.centerY;
     events.push(type, ex, ey, points)
       ?..actorKind = a.kind.index
       ..onCeiling = a.onCeiling;
     if (scoring.combo > comboBefore && scoring.combo > 1) {
       events.push(RunEventType.comboUp, ex, ey, scoring.combo);
     }
+  }
+
+  /// Restores one shield, up to [GameTuning.startingShields]. With every
+  /// shield full it pays points instead. Returns the points awarded.
+  int _shieldPickup() {
+    if (shields < GameTuning.startingShields) {
+      shields++;
+      return 0;
+    }
+    return scoring.shieldOrbBonus();
   }
 
   void _onObstacleHit() {

@@ -121,6 +121,14 @@ class Scoring {
     return scaled;
   }
 
+  /// A shield orb was caught with every shield full: worth
+  /// [GameTuning.shieldOrbPoints] times the level. Doesn't touch the combo.
+  int shieldOrbBonus() {
+    final points = GameTuning.shieldOrbPoints * level;
+    eventPoints += points;
+    return points;
+  }
+
   /// The bullet skimmed past an obstacle. Doesn't touch the combo.
   int nearMiss() {
     final points = GameTuning.nearMissPoints * level;

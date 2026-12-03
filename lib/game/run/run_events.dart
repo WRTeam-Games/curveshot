@@ -12,6 +12,10 @@ enum RunEventType {
   /// A prop was broken.
   propBreak,
 
+  /// A shield orb was caught. [RunEvent.value] holds the points awarded:
+  /// 0 when it restored a shield, more when every shield was already full.
+  shieldPickup,
+
   /// An obstacle cost a shield.
   obstacleHit,
 

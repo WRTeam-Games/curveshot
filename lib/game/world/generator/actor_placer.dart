@@ -14,6 +14,8 @@ import 'package:curveshot/game/world/generator/chunk_builder.dart';
 ///   a surface. Following the path mows them down for a combo.
 /// - **Target trails**: targets spaced along the safe path through open
 ///   air, tracing the curve the player should fly.
+/// - **Shield orbs**: now and then, one orb on the safe path in open air,
+///   never in the opening stretch of a run.
 /// - **Hostages**: good guys standing next to a squad or under a trail, but
 ///   never on the safe path, so skill keeps you clean.
 /// - **Props**: at the ends of slides and in breathers, as combo extenders.
@@ -30,7 +32,7 @@ class ActorPlacer {
 
   static const double _gap = 14;
   static const double _squadSpacing = 74;
-  static const double _trailSpacing = 150;
+  static const double _trailSpacing = 130;
   static const double _sampleStep = 24;
   static const List<ActorKind> _groundProps = [
     ActorKind.crate,
@@ -76,7 +78,11 @@ class ActorPlacer {
     for (var i = 0; i < squads; i++) {
       _squad(startX, endX, size: 2 + _rng.nextInt(2));
     }
-    if (_rng.chance(0.5 + d * 0.3)) _trail(startX, endX, count: 3);
+    // Targets only fit where a slightly off tap still hits them, so every
+    // chunk tries for a trail and busier chunks try for a second one.
+    _trail(startX, endX, count: 3);
+    if (_rng.chance(0.45 + d * 0.4)) _trail(startX, endX, count: 3);
+    if (_rng.chance(GameTuning.shieldOrbChance)) _shieldOrb(startX, endX);
     for (var i = 0; i < hostages; i++) {
       _hostage(startX, endX);
     }
@@ -142,30 +148,72 @@ class ActorPlacer {
     }
   }
 
-  /// Targets spaced along the safe path through open air.
+  /// Centre y for a floating [kind] at path sample [i] where the path and
+  /// its slightly mistimed copies (see `SafePathSimulator`) all fly through
+  /// its hit circle, or NaN if there is no such spot in open air.
+  double _slackY(int i, ActorKind kind) {
+    final c = b.chunk;
+    final lo = c.pathLo[i];
+    final hi = c.pathHi[i];
+    final limit =
+        kind.width / 2 + GameTuning.bulletRadius - GameTuning.targetSlackMargin;
+    if ((hi - lo) / 2 > limit) return double.nan;
+    final y = (lo + hi) / 2;
+    final half = kind.height / 2 + _gap;
+    if (y - half < GameTuning.ceilingY || y + half > GameTuning.floorY) {
+      return double.nan;
+    }
+    return y;
+  }
+
+  /// Up to [count] targets along the safe path through open air, each where
+  /// a tap [GameTuning.targetTimingSlack] early or late still hits it.
   void _trail(double x0, double x1, {required int count}) {
-    final span = (count - 1) * _trailSpacing;
-    final end = x1 - 40 - span;
+    final c = b.chunk;
     final start = x0 + 40;
-    if (end <= start) return;
-    for (var k = 0; k < 12; k++) {
-      final sx = _rng.range(start, end);
-      var airborne = true;
-      for (var i = 0; i < count; i++) {
-        if (_surfaceAt(sx + i * _trailSpacing) != 0) {
-          airborne = false;
-          break;
-        }
-      }
-      if (!airborne) continue;
+    final end = x1 - 40;
+    if (end - start < _trailSpacing) return;
+    for (var k = 0; k < 6; k++) {
+      final from = _rng.range(start, math.max(start, end - _trailSpacing * 2));
       final placed = <Actor>[];
-      for (var i = 0; i < count; i++) {
-        final x = sx + i * _trailSpacing;
-        final a = _pool.acquire()..floatAt(ActorKind.target, x, b.pathYAt(x));
-        if (_tryAdd(a)) placed.add(a);
+      var lastX = double.negativeInfinity;
+      for (var i = c.lowerBound(from); i < c.pathCount; i++) {
+        final x = c.pathX[i];
+        if (x > end || placed.length >= count) break;
+        if (x - lastX < _trailSpacing) continue;
+        final y = _slackY(i, ActorKind.target);
+        if (y.isNaN) continue;
+        final a = _pool.acquire()..floatAt(ActorKind.target, x, y);
+        if (_tryAdd(a)) {
+          placed.add(a);
+          lastX = x;
+        }
       }
       if (placed.length >= 2) return;
       _undo(placed);
+    }
+  }
+
+  /// One shield orb on the safe path through open air, at least
+  /// [GameTuning.shieldOrbFrom] meters into the run, where a slightly
+  /// mistimed tap still catches it.
+  void _shieldOrb(double x0, double x1) {
+    const from =
+        GameTuning.bulletStartX +
+        GameTuning.shieldOrbFrom * GameTuning.unitsPerMeter;
+    final start = math.max(x0, from) + 40;
+    final end = x1 - 40;
+    if (end <= start) return;
+    final c = b.chunk;
+    for (var k = 0; k < 6; k++) {
+      for (var i = c.lowerBound(_rng.range(start, end)); i < c.pathCount; i++) {
+        final x = c.pathX[i];
+        if (x > end) break;
+        final y = _slackY(i, ActorKind.shield);
+        if (y.isNaN) continue;
+        final a = _pool.acquire()..floatAt(ActorKind.shield, x, y);
+        if (_tryAdd(a)) return;
+      }
     }
   }
 

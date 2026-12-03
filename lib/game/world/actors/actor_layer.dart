@@ -35,6 +35,11 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
   final Paint _thin = Paint()
     ..style = PaintingStyle.stroke
     ..strokeWidth = 1.5;
+  final Paint _orbGlow = Paint()..blendMode = BlendMode.plus;
+  final Paint _orbRing = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 3.5;
+  final Path _glyph = Path();
 
   @override
   void render(Canvas canvas) {
@@ -61,6 +66,8 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
             _bottles(canvas, a);
           case ActorKind.target:
             _target(canvas, a, t);
+          case ActorKind.shield:
+            _shieldOrb(canvas, a, t, glow: hq);
         }
       }
     }
@@ -247,9 +254,7 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
   }
 
   void _target(Canvas canvas, Actor a, double t) {
-    final run = game.run;
-    a.magnetTo(run.capsuleAX, run.capsuleAY, run.capsuleBX, run.capsuleBY);
-    final c = Offset(a.drawX, a.drawY);
+    final c = Offset(a.centerX, a.centerY);
     final pulse = 1 + math.sin(t * 5 + a.phase) * 0.04;
     final r = a.w / 2 * pulse;
     _fill.color = Palette.white;
@@ -264,5 +269,41 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
     canvas.drawCircle(c, r * 0.2, _fill);
     _stroke.color = Palette.gold;
     canvas.drawCircle(c, r, _stroke);
+  }
+
+  /// A cyan and white orb with a shield glyph, gently pulsing, so it never
+  /// reads as a red and white target board.
+  void _shieldOrb(Canvas canvas, Actor a, double t, {required bool glow}) {
+    final cx = a.centerX;
+    final cy = a.centerY;
+    final c = Offset(cx, cy);
+    final wave = math.sin(t * 4 + a.phase);
+    final r = a.w / 2 * (1 + wave * 0.06);
+    if (glow) {
+      _orbGlow.color = Palette.cyan.withValues(alpha: 0.16 + wave * 0.06);
+      canvas.drawCircle(c, r * 1.55, _orbGlow);
+    }
+    _fill.color = Palette.navy;
+    canvas.drawCircle(c, r, _fill);
+    _orbRing.color = Palette.cyan;
+    canvas.drawCircle(c, r, _orbRing);
+    _thin.color = Palette.white.withValues(alpha: 0.6);
+    canvas.drawCircle(c, r * 0.8, _thin);
+
+    // Shield glyph: flat top, curved sides meeting in a point.
+    final g = r * 0.5;
+    _glyph
+      ..reset()
+      ..moveTo(cx - g, cy - g * 0.9)
+      ..lineTo(cx + g, cy - g * 0.9)
+      ..quadraticBezierTo(cx + g, cy + g * 0.5, cx, cy + g * 1.1)
+      ..quadraticBezierTo(cx - g, cy + g * 0.5, cx - g, cy - g * 0.9)
+      ..close();
+    _fill.color = Palette.cyan.withValues(alpha: 0.85);
+    _stroke.color = Palette.white;
+    canvas
+      ..drawPath(_glyph, _fill)
+      ..drawPath(_glyph, _stroke)
+      ..drawLine(Offset(cx, cy - g * 0.55), Offset(cx, cy + g * 0.65), _stroke);
   }
 }
