@@ -50,6 +50,7 @@ class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
     ..blendMode = BlendMode.plus
     ..color = Palette.hazard.withValues(alpha: 0.28);
   final Paint _hotFill = Paint()..color = Palette.hazard;
+  final Paint _spikeFill = Paint()..color = const Color(0xFF5A0C24);
   final Paint _stripe = Paint()
     ..strokeWidth = 7
     ..color = Palette.hazard.withValues(alpha: 0.2);
@@ -259,11 +260,14 @@ class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
         ..lineTo(x0 + cell / 2, tip)
         ..lineTo(x0 + cell, base);
     }
+    // The whole spike is hazard red: a deep red body with a glowing red
+    // outline, so the full shape reads as deadly, not just the tips.
+    if (hq) canvas.drawPath(_spikes, _wallGlow);
     canvas
-      ..drawPath(_spikes, _face)
-      ..drawPath(_spikes, _rim);
+      ..drawPath(_spikes, _spikeFill)
+      ..drawPath(_spikes, _wallRim);
 
-    // Only the top third of each spike glows hot.
+    // The top third of each spike glows brightest.
     for (var i = 0; i < count; i++) {
       final cx = o.x + i * cell + cell / 2;
       final hotY = tip - dir * o.h * 0.38;
