@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:curveshot/app/palette.dart';
 import 'package:curveshot/app/theme.dart';
 import 'package:curveshot/app/version.dart';
+import 'package:curveshot/core/number_format.dart';
 import 'package:curveshot/data/leaderboard/leaderboard_entry.dart';
 import 'package:curveshot/data/leaderboard/leaderboard_notifier.dart';
 import 'package:curveshot/data/leaderboard/name_rules.dart';
@@ -227,11 +228,15 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
         Wrap(
           alignment: WrapAlignment.center,
           children: [
-            stat('NEAR MISSES', '${run.nearMisses}', Palette.cyan),
-            stat('BAD GUYS', '${s.badKills}', const Color(0xFFFF5A3C)),
-            stat('GOOD GUYS HIT', '${s.goodHits}', const Color(0xFF7DF3FF)),
-            stat('PROPS', '${s.propsBroken}', Palette.orange),
-            stat('BEST COMBO', 'x${s.bestCombo}', Palette.gold),
+            stat('NEAR MISSES', groupDigits(run.nearMisses), Palette.cyan),
+            stat('BAD GUYS', groupDigits(s.badKills), const Color(0xFFFF5A3C)),
+            stat(
+              'GOOD GUYS HIT',
+              groupDigits(s.goodHits),
+              const Color(0xFF7DF3FF),
+            ),
+            stat('PROPS', groupDigits(s.propsBroken), Palette.orange),
+            stat('BEST COMBO', 'x${groupDigits(s.bestCombo)}', Palette.gold),
           ],
         ),
       ],
@@ -315,7 +320,7 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          '${saved.name}: ${saved.score}',
+          '${saved.name}: ${groupDigits(saved.score)}',
           style: TextStyle(
             fontSize: 40,
             fontWeight: FontWeight.w900,

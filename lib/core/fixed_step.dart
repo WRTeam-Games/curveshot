@@ -39,3 +39,37 @@ class FixedStepClock {
   /// Clears any stored time.
   void reset() => _accumulator = 0;
 }
+
+/// Evens out frame times. Browsers report each frame's delta with a few
+/// milliseconds of jitter, which makes fast scrolling stutter and look
+/// doubled. Deltas close to the running average are replaced by it; real
+/// hitches (far from the average) pass through untouched, so no time is
+/// lost.
+class FrameSmoother {
+  /// Creates a smoother.
+  new({this.tolerance = 0.3, this.rate = 0.08});
+
+  /// How far (as a fraction of the average) a delta may stray and still be
+  /// smoothed.
+  final double tolerance;
+
+  /// How quickly the average follows new deltas, 0 to 1.
+  final double rate;
+
+  double _average = 0;
+
+  /// Returns the delta to use for a frame that took [dt] seconds.
+  double smooth(double dt) {
+    if (dt <= 0 || dt > 0.1) return dt;
+    if (_average == 0) {
+      _average = dt;
+      return dt;
+    }
+    final near = (dt - _average).abs() <= _average * tolerance;
+    _average += (dt - _average) * rate;
+    return near ? _average : dt;
+  }
+
+  /// Forgets the average (after a pause).
+  void reset() => _average = 0;
+}

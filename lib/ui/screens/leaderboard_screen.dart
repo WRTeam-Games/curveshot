@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:curveshot/app/palette.dart';
 import 'package:curveshot/app/theme.dart';
+import 'package:curveshot/core/number_format.dart';
 import 'package:curveshot/data/leaderboard/leaderboard_entry.dart';
 import 'package:curveshot/data/leaderboard/leaderboard_notifier.dart';
 import 'package:curveshot/ui/widgets/leaderboard_table.dart';
@@ -197,7 +198,7 @@ class _PodiumCard extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              e == null ? '0' : '${e.score}',
+              e == null ? '0' : groupDigits(e.score),
               style: TextStyle(
                 fontSize: big ? 46 : 26,
                 fontWeight: FontWeight.w900,
@@ -264,15 +265,19 @@ class _Stats extends StatelessWidget {
         children: [
           Row(
             children: [
-              stat('RUNS', '${entries.length}', Palette.white),
-              stat('AVG SCORE', '$average', Palette.cyan),
+              stat('RUNS', groupDigits(entries.length), Palette.white),
+              stat('AVG SCORE', groupDigits(average), Palette.cyan),
             ],
           ),
           const SizedBox(height: 16),
           Row(
             children: [
-              stat('BAD GUYS DOWN', '$kills', const Color(0xFFFF5A3C)),
-              stat('BEST COMBO', 'x$combo', Palette.gold),
+              stat(
+                'BAD GUYS DOWN',
+                groupDigits(kills),
+                const Color(0xFFFF5A3C),
+              ),
+              stat('BEST COMBO', 'x${groupDigits(combo)}', Palette.gold),
             ],
           ),
         ],

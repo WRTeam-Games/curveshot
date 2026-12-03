@@ -30,4 +30,28 @@ void main() {
     final clock = FixedStepClock(hz: 120, maxSteps: 100);
     expect(clock.advance(5), 30);
   });
+
+  test('frame smoother evens out jitter but keeps real hitches', () {
+    final f = FrameSmoother();
+    final jittery = [0.016, 0.018, 0.015, 0.017, 0.016, 0.0175, 0.0155];
+    var total = 0.0;
+    var smoothed = 0.0;
+    final out = <double>[];
+    for (var i = 0; i < 200; i++) {
+      final dt = jittery[i % jittery.length];
+      total += dt;
+      final s = f.smooth(dt);
+      smoothed += s;
+      out.add(s);
+    }
+    // Late frames are nearly equal, and almost no time is lost or gained.
+    final tail = out.sublist(150);
+    final spread =
+        tail.reduce((a, b) => a > b ? a : b) -
+        tail.reduce((a, b) => a < b ? a : b);
+    expect(spread, lessThan(0.0008));
+    expect((smoothed - total).abs() / total, lessThan(0.01));
+    // A real hitch passes straight through.
+    expect(f.smooth(0.05), 0.05);
+  });
 }

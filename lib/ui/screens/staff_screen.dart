@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:curveshot/app/palette.dart';
+import 'package:curveshot/core/number_format.dart';
 import 'package:curveshot/data/leaderboard/leaderboard_entry.dart';
 import 'package:curveshot/data/leaderboard/leaderboard_notifier.dart';
 import 'package:curveshot/data/settings/game_settings.dart';
@@ -59,7 +60,10 @@ class StaffScreen extends ConsumerWidget {
     final lowQuality = settings.quality == GraphicsQuality.low;
 
     Future<void> delete(LeaderboardEntry e) async {
-      if (await _confirm(context, 'Delete ${e.name} (${e.score})?')) {
+      if (await _confirm(
+        context,
+        'Delete ${e.name} (${groupDigits(e.score)})?',
+      )) {
         await notifier.delete(e.id);
       }
     }

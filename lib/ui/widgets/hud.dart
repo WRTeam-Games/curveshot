@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:curveshot/app/palette.dart';
 import 'package:curveshot/app/theme.dart';
+import 'package:curveshot/core/number_format.dart';
 import 'package:curveshot/core/tuning.dart';
 import 'package:curveshot/game/curveshot_game.dart';
 import 'package:flutter/material.dart';
@@ -125,7 +126,7 @@ class _RollingScoreState extends State<RollingScore>
         return Transform.scale(
           scale: scale,
           child: Text(
-            '$_shown',
+            groupDigits(_shown),
             style: TextStyle(
               fontSize: widget.fontSize,
               fontWeight: FontWeight.w900,

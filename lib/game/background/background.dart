@@ -152,14 +152,16 @@ class Background extends Component with HasGameReference<CurveShotGame> {
         ((game.run.speed - GameTuning.startSpeed) /
                 (GameTuning.maxSpeed - GameTuning.startSpeed))
             .clamp(0.0, 1.0);
-    final count = (_speedLines * (0.25 + 0.75 * speed01) * (hq ? 1 : 0.5))
+    // Kept sparse, short and faint: at top speed long bright streaks all
+    // over the screen read as blur rather than speed.
+    final count = (_speedLines * (0.2 + 0.3 * speed01) * (hq ? 1 : 0.5))
         .round();
     _line
-      ..color = Palette.cyan.withValues(alpha: 0.10 + 0.18 * speed01)
-      ..strokeWidth = 2 * zoom;
+      ..color = Palette.cyan.withValues(alpha: 0.08 + 0.06 * speed01)
+      ..strokeWidth = 1.5 * zoom;
     final lineShift = camX * 1.4 * zoom;
     for (var i = 0; i < count; i++) {
-      final len = _lineLen[i] * w * (0.6 + speed01);
+      final len = _lineLen[i] * w * (0.4 + 0.3 * speed01);
       final span = (w + len) * 2;
       final x = (_lineX[i] * span - lineShift) % span - len;
       final y = _lineY[i] * h;

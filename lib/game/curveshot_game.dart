@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:curveshot/app/palette.dart';
 import 'package:curveshot/core/fixed_step.dart';
 import 'package:curveshot/core/math/easing.dart';
+import 'package:curveshot/core/number_format.dart';
 import 'package:curveshot/core/tuning.dart';
 import 'package:curveshot/data/settings/game_settings.dart';
 import 'package:curveshot/game/background/background.dart';
@@ -94,6 +95,8 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
   /// Interpolation factor between the last two sim states.
   double alpha = 0;
 
+  final FrameSmoother _frames = FrameSmoother();
+
   /// Left edge of the visible world, in world units.
   double viewLeft = 0;
 
@@ -178,6 +181,7 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
     _launched = false;
     _trauma = 0;
     clock.reset();
+    _frames.reset();
     _trail.reset();
     _effects.clear();
     overlays.remove(runOverOverlay);
@@ -197,6 +201,7 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
     if (!_paused) return;
     _paused = false;
     clock.reset();
+    _frames.reset();
     overlays.remove(pauseOverlay);
   }
 
@@ -215,11 +220,12 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
   @override
   void update(double dt) {
     if (dt > 0) _fps = lerpDouble(_fps, 1 / dt, 0.05);
-    if (!_paused) _simulate(dt);
-    _updateCamera(dt);
-    _updateHud(dt);
+    final frame = _frames.smooth(dt);
+    if (!_paused) _simulate(frame);
+    _updateCamera(frame);
+    _updateHud(frame);
     _updateDebug(dt);
-    super.update(_paused ? 0 : dt);
+    super.update(_paused ? 0 : frame);
   }
 
   void _simulate(double dt) {
@@ -291,7 +297,7 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
               ceiling: e.onCeiling,
               pushX: run.bullet.vx,
             )
-            ..popup(e.x, e.y - 50, '+${e.value}', bad: false);
+            ..popup(e.x, e.y - 50, '+${groupDigits(e.value)}', bad: false);
           _addTrauma(0.25);
           _sfx(Sfx.badHit);
           if (!autopilot) haptics.light(enabled: _settings.haptics);
@@ -304,13 +310,13 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
               ceiling: e.onCeiling,
               pushX: run.bullet.vx,
             )
-            ..popup(e.x, e.y - 50, '${e.value}', bad: true);
+            ..popup(e.x, e.y - 50, groupDigits(e.value), bad: true);
           _flash.damage(0.35);
           _addTrauma(0.2);
           _sfx(Sfx.goodHit);
         case RunEventType.propBreak:
           _breakProp(ActorKind.values[e.actorKind], e.x, e.y);
-          _effects.popup(e.x, e.y - 40, '+${e.value}', bad: false);
+          _effects.popup(e.x, e.y - 40, '+${groupDigits(e.value)}', bad: false);
           _addTrauma(0.12);
           if (!autopilot) haptics.light(enabled: _settings.haptics);
         case RunEventType.shieldPickup:
@@ -321,7 +327,7 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
             ..popup(
               e.x,
               e.y - 50,
-              e.value > 0 ? '+${e.value}' : '+SHIELD',
+              e.value > 0 ? '+${groupDigits(e.value)}' : '+SHIELD',
               bad: false,
             );
           _addTrauma(0.12);
@@ -336,14 +342,19 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
           _sfx(Sfx.shieldLoss);
           if (!autopilot) haptics.heavy(enabled: _settings.haptics);
         case RunEventType.comboUp:
-          _effects.popup(e.x, e.y - 90, 'x${e.value}', bad: false);
+          _effects.popup(e.x, e.y - 90, 'x${groupDigits(e.value)}', bad: false);
           _sfx(
             Sfx.comboStep,
             pitch:
                 1 + (math.min(e.value, GameTuning.comboPitchSteps) - 2) * 0.06,
           );
         case RunEventType.nearMiss:
-          _effects.popup(e.x, e.y - 46, 'CLOSE +${e.value}', bad: false);
+          _effects.popup(
+            e.x,
+            e.y - 46,
+            'CLOSE +${groupDigits(e.value)}',
+            bad: false,
+          );
           _sfx(Sfx.uiClick, pitch: 1.6);
         case RunEventType.milestone:
           _flash.milestone();
@@ -421,12 +432,17 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
       offX = math.sin(_shakeTime * 53) * shake;
       offY = math.cos(_shakeTime * 41) * shake;
     }
+    // Snap the camera to whole device pixels so thin neon lines stay sharp
+    // while the world scrolls fast, instead of smearing across two pixels
+    // and shimmering from frame to frame.
+    final views = PlatformDispatcher.instance.views;
+    final dpr = views.isEmpty ? 1.0 : views.first.devicePixelRatio;
+    final px = camera.viewfinder.zoom * dpr;
+    final x = ((camX + offX) * px).roundToDouble() / px;
+    final y = ((GameTuning.worldHeight / 2 + offY) * px).roundToDouble() / px;
     // Viewfinder.position returns a copy; write the transform directly so
     // the camera moves without allocating a vector each frame.
-    camera.viewfinder.transform.offset.setValues(
-      -(camX + offX),
-      -(GameTuning.worldHeight / 2 + offY),
-    );
+    camera.viewfinder.transform.offset.setValues(-x, -y);
     viewLeft = camX - viewWidth * GameTuning.cameraLeadFraction;
   }
 

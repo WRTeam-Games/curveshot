@@ -1,5 +1,6 @@
 import 'package:curveshot/app/palette.dart';
 import 'package:curveshot/app/theme.dart';
+import 'package:curveshot/core/number_format.dart';
 import 'package:curveshot/data/leaderboard/leaderboard_entry.dart';
 import 'package:flutter/material.dart';
 
@@ -239,13 +240,13 @@ class _Row extends StatelessWidget {
             ),
           ),
           if (detailed) ...[
-            stat('${entry.badKills}', _statWidth),
-            stat('x${entry.bestCombo}', _statWidth),
+            stat(groupDigits(entry.badKills), _statWidth),
+            stat('x${groupDigits(entry.bestCombo)}', _statWidth),
           ],
           SizedBox(
             width: detailed ? _statWidth + 20 : null,
             child: Text(
-              '${entry.score}',
+              groupDigits(entry.score),
               textAlign: TextAlign.right,
               style: TextStyle(
                 fontSize: size,
