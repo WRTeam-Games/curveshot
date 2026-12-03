@@ -15,7 +15,7 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
   /// Creates the actor renderer.
   new() : super(priority: 18);
 
-  static const Color _badColor = Color(0xFFFF5A3C);
+  static const Color _badColor = Palette.enemy;
   static const Color _goodColor = Color(0xFF7DF3FF);
 
   final Paint _limb = Paint()

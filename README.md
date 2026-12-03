@@ -2,7 +2,7 @@
 
 ![CurveShot gameplay](media/gameplay.gif)
 
-CurveShot is a one-button arcade mini game made for people walking up to a Cloud9 booth at an event. You are a neon bullet flying through an endless corridor. Tap to flip gravity: the bullet keeps its speed and curves smoothly up or down, riding the floor or the ceiling. Shoot through the red bad guys and break props for points, avoid the blue good guys, and dodge spikes, walls, cogs, saws and moving pillars (everything that hurts is marked in hazard red). Anyone understands the control in seconds, every run ends with your name on a leaderboard stored on the device, and the title screen plays itself to pull the next player in.
+CurveShot is a one-button arcade mini game made for people walking up to a Cloud9 booth at an event. You are a neon bullet flying through an endless corridor. Tap to flip gravity: the bullet keeps its speed and curves smoothly up or down, riding the floor or the ceiling. Shoot through the lime-green bad guys and break props for points, avoid the blue good guys, and dodge spikes, walls, cogs, saws and moving pillars (everything that hurts is marked in hazard red). Anyone understands the control in seconds, every run ends with your name on a leaderboard stored on the device, and the title screen plays itself to pull the next player in.
 
 **Play in the browser:** https://wrteam-games.github.io/curveshot/ (published by the Pages workflow on every push to `main`)
 
@@ -16,7 +16,7 @@ CurveShot is a one-button arcade mini game made for people walking up to a Cloud
 | Pause | Pause button, Esc, P, or gamepad Start |
 | Menus | Touch, mouse, Tab/arrow keys and Enter, or a gamepad |
 
-- **Red stickmen** (visor, gun, wide stance) are bad guys: +100 points times your combo.
+- **Lime-green stickmen** (visor, gun, wide stance) are bad guys: +100 points times your combo.
 - **Blue stickmen** (raised arms, halo) are good guys: hitting one costs twice what a bad guy would have paid at that moment, and resets your combo.
 - **Targets** (the round boards in mid-air) are worth more: +150 points times your combo. They are placed so that if your last tap was up to about 10% early or late, you still fly through them.
 - **Props** (crates, barrels, glass, bottles) are worth 25 to 60 points and keep the combo going.

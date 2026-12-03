@@ -293,7 +293,7 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
             ..ragdoll(
               e.x,
               e.y,
-              const Color(0xFFFF5A3C),
+              Palette.enemy,
               ceiling: e.onCeiling,
               pushX: run.bullet.vx,
             )

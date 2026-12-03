@@ -272,11 +272,7 @@ class _Stats extends StatelessWidget {
           const SizedBox(height: 16),
           Row(
             children: [
-              stat(
-                'BAD GUYS DOWN',
-                groupDigits(kills),
-                const Color(0xFFFF5A3C),
-              ),
+              stat('BAD GUYS DOWN', groupDigits(kills), Palette.enemy),
               stat('BEST COMBO', 'x${groupDigits(combo)}', Palette.gold),
             ],
           ),

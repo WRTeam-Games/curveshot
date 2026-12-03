@@ -48,9 +48,9 @@ class TutorialOverlay extends StatelessWidget {
                     ),
                     _Tip(
                       icon: Icons.gps_fixed_rounded,
-                      color: Color(0xFFFF5A3C),
+                      color: Palette.enemy,
                       title: 'HIT',
-                      text: 'the red ones with visors',
+                      text: 'the green ones with visors',
                     ),
                     _Tip(
                       icon: Icons.front_hand_rounded,

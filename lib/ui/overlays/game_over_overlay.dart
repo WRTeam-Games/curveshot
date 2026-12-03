@@ -229,7 +229,7 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
           alignment: WrapAlignment.center,
           children: [
             stat('NEAR MISSES', groupDigits(run.nearMisses), Palette.cyan),
-            stat('BAD GUYS', groupDigits(s.badKills), const Color(0xFFFF5A3C)),
+            stat('BAD GUYS', groupDigits(s.badKills), Palette.enemy),
             stat(
               'GOOD GUYS HIT',
               groupDigits(s.goodHits),

@@ -39,7 +39,11 @@ abstract final class Palette {
   /// Accent: hot yellow highlight.
   static const Color gold = Color(0xFFFFD86B);
 
-  /// Bad news and bad guys.
+  /// Bad guys (the ones to shoot): acid lime, so they never look like the
+  /// hazard-red obstacles, the cyan good guys or the gold props.
+  static const Color enemy = Color(0xFFB8FF3C);
+
+  /// Bad news: penalties and errors.
   static const Color danger = Color(0xFFFF4D4D);
 
   /// Plain glow white.
