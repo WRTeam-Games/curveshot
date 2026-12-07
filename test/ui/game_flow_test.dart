@@ -1,4 +1,5 @@
 import 'package:curveshot/app/app.dart';
+import 'package:curveshot/app/palette.dart';
 import 'package:curveshot/game/curveshot_game.dart';
 import 'package:curveshot/ui/widgets/hud.dart';
 import 'package:flame/game.dart';
@@ -34,7 +35,13 @@ void main() {
     await _frames(tester, 5);
     await tester.tap(find.text('PLAY'));
     await _frames(tester);
+    // Every run starts with the bullet colour picker; pick pink.
+    expect(find.text('PICK YOUR BULLET'), findsOneWidget);
+    await tester.tap(find.text('PINK'));
+    await _frames(tester);
+    expect(find.text('PICK YOUR BULLET'), findsNothing);
     final first = _game(tester);
+    expect(first.bulletColor, Palette.magenta);
     expect(find.byType(Hud), findsOneWidget);
 
     first.endRun();
@@ -58,6 +65,12 @@ void main() {
 
     await tester.tap(find.text('PLAY AGAIN'));
     await _frames(tester);
+    // The picker comes back and starts on the last colour; with no input
+    // it launches on its own.
+    expect(find.text('PICK YOUR BULLET'), findsOneWidget);
+    await _frames(tester, 110);
+    expect(find.text('PICK YOUR BULLET'), findsNothing);
+    expect(_game(tester).bulletColor, Palette.magenta);
     expect(identical(_game(tester), first), isFalse);
     expect(find.byType(Hud), findsOneWidget);
     expect(find.text('PLAY AGAIN'), findsNothing);

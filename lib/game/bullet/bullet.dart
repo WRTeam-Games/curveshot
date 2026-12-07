@@ -7,8 +7,9 @@ import 'package:flame/components.dart';
 
 /// Draws the bullet at its interpolated sim position. Holds no rules.
 ///
-/// A slim steel casing with a long, sharply pointed gold tip, a crisp
-/// outline and a tight glow, so it reads as fast even when still.
+/// A dark glass casing with a long, sharply pointed tip, outlined as a
+/// neon tube in the colour the player picked, with a white-hot core line
+/// and a soft halo, so it reads as fast even when still.
 class Bullet extends Component with HasGameReference<CurveShotGame> {
   /// Creates the bullet renderer.
   new() : super(priority: 30);
@@ -27,6 +28,18 @@ class Bullet extends Component with HasGameReference<CurveShotGame> {
   final Paint _casingPaint = Paint();
   final Paint _tipPaint = Paint();
   final Paint _ring = Paint()..color = Palette.cyan;
+  final Paint _halo = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 7
+    ..strokeJoin = StrokeJoin.round
+    ..blendMode = BlendMode.plus
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
+  final Paint _bloom = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 4
+    ..strokeJoin = StrokeJoin.round
+    ..blendMode = BlendMode.plus;
+  Color? _paintedFor;
   final Paint _shine = Paint()
     ..color = Palette.white.withValues(alpha: 0.55)
     ..style = PaintingStyle.stroke
@@ -58,28 +71,38 @@ class Bullet extends Component with HasGameReference<CurveShotGame> {
     _highlight
       ..moveTo(_back + 6, -_r + 2.5)
       ..lineTo(_shoulder + 10, -_r + 2.5);
+  }
 
+  /// Rebuilds the colour-dependent shaders when the bullet colour changes.
+  void _applyColor(Color c) {
+    _paintedFor = c;
     _casingPaint.shader = Gradient.linear(
       const Offset(0, -_r),
       const Offset(0, _r),
-      const [Color(0xFFE6F6FF), Color(0xFF6C7FA8), Color(0xFF242A4A)],
+      [Palette.hot(c, 0.75), const Color(0xFF1A2050), Palette.night],
       const [0, 0.45, 1],
     );
     _tipPaint.shader = Gradient.linear(
       const Offset(0, -_r),
       const Offset(0, _r),
-      const [Color(0xFFFFF1B8), Palette.orange, Color(0xFFB8420F)],
+      [Palette.hot(c, 0.85), c, Color.lerp(c, Palette.night, 0.55)!],
       const [0, 0.5, 1],
     );
-    _glow.shader = Gradient.radial(const Offset(6, 0), 36, [
-      Palette.cyan.withValues(alpha: 0.32),
-      Palette.cyan.withValues(alpha: 0),
+    _glow.shader = Gradient.radial(const Offset(6, 0), 40, [
+      c.withValues(alpha: 0.38),
+      c.withValues(alpha: 0),
     ]);
+    _ring.color = c;
+    _halo.color = c.withValues(alpha: 0.85);
+    _bloom.color = c.withValues(alpha: 0.5);
+    _outline.color = Palette.hot(c, 0.7);
   }
 
   @override
   void render(Canvas canvas) {
     final run = game.run;
+    final color = game.bulletColor;
+    if (color != _paintedFor) _applyColor(color);
     // Blink while invulnerable after losing a shield.
     if (run.invulnerable > 0 && (run.invulnerable * 12).floor().isOdd) return;
     final body = run.bullet;
@@ -89,8 +112,15 @@ class Bullet extends Component with HasGameReference<CurveShotGame> {
       ..save()
       ..translate(body.renderX(alpha), body.renderY(alpha))
       ..rotate(body.renderAngle(alpha));
-    if (game.highQuality) canvas.drawCircle(const Offset(6, 0), 36, _glow);
+    if (game.highQuality) {
+      canvas
+        ..drawCircle(const Offset(6, 0), 40, _glow)
+        ..drawPath(_casing, _halo)
+        ..drawPath(_tip, _halo);
+    }
     canvas
+      ..drawPath(_casing, _bloom)
+      ..drawPath(_tip, _bloom)
       ..drawPath(_casing, _casingPaint)
       ..drawRect(const Rect.fromLTRB(_back + 5, -_r, _back + 8, _r), _ring)
       ..drawPath(_tip, _tipPaint)

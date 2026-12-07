@@ -5,12 +5,14 @@ import 'package:curveshot/app/theme.dart';
 import 'package:curveshot/data/leaderboard/leaderboard_notifier.dart';
 import 'package:curveshot/data/settings/settings_notifier.dart';
 import 'package:curveshot/game/curveshot_game.dart';
+import 'package:curveshot/services/fullscreen/fullscreen.dart';
 import 'package:curveshot/ui/screens/game_screen.dart';
 import 'package:curveshot/ui/screens/leaderboard_screen.dart';
 import 'package:curveshot/ui/screens/settings_screen.dart';
 import 'package:curveshot/ui/screens/staff_screen.dart';
 import 'package:curveshot/ui/widgets/leaderboard_table.dart';
 import 'package:curveshot/ui/widgets/neon_button.dart';
+import 'package:curveshot/ui/widgets/neon_title.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -72,6 +74,15 @@ class _TitleScreenState extends ConsumerState<TitleScreen> {
 
   void _go(String route) => Navigator.of(context).pushNamed(route);
 
+  void _play() {
+    // On a phone browser, Play doubles as the gesture that allows going
+    // full screen and turning to landscape.
+    if (Fullscreen.touchBrowser) {
+      unawaited(Fullscreen.enter(lockLandscape: true));
+    }
+    _go(GameScreen.routeName);
+  }
+
   @override
   Widget build(BuildContext context) {
     final all = ref.watch(leaderboardProvider).value ?? const [];
@@ -103,21 +114,47 @@ class _TitleScreenState extends ConsumerState<TitleScreen> {
               ),
             ),
           ),
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Wrap(
-                  alignment: WrapAlignment.center,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 56,
-                  runSpacing: 32,
-                  children: [
-                    FocusTraversalGroup(child: _menu()),
-                    _board(top, isToday: today.isNotEmpty),
-                  ],
+          if (Fullscreen.supported)
+            const SafeArea(
+              child: Align(
+                alignment: Alignment.topRight,
+                child: Padding(
+                  padding: EdgeInsets.all(8),
+                  child: _FullscreenButton(),
                 ),
               ),
+            ),
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final menu = FocusTraversalGroup(child: _menu());
+                final board = _board(top, isToday: today.isNotEmpty);
+                if (box.maxWidth >= box.maxHeight) {
+                  // Landscape: menu and board side by side, scaled down
+                  // as one piece on short screens (a phone held sideways).
+                  return Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [menu, const SizedBox(width: 64), board],
+                        ),
+                      ),
+                    ),
+                  );
+                }
+                return Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [menu, const SizedBox(height: 32), board],
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ],
@@ -138,27 +175,26 @@ class _TitleScreenState extends ConsumerState<TitleScreen> {
           onTapCancel: () => _staffHold?.cancel(),
           child: Image.asset(
             'assets/branding/logo_foreground.png',
-            height: 140,
-            semanticLabel: 'CurveShot logo',
+            height: 150,
+            semanticLabel: 'CurveShot emblem',
           ),
         ),
-        Text(
-          'CurveShot',
-          style: TextStyle(
-            fontSize: 64,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 2,
-            color: Palette.white,
-            shadows: neonShadows(Palette.magenta),
+        NeonTitle(
+          animate: !ref.watch(
+            settingsProvider.select((s) => s.value?.reduceMotion ?? false),
           ),
         ),
-        Text(
-          'TAP TO FLIP GRAVITY',
-          style: TextStyle(
-            fontSize: 18,
-            letterSpacing: 6,
-            color: Palette.cyan,
-            shadows: neonShadows(Palette.cyan, strength: 0.4),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            'TAP TO FLIP GRAVITY',
+            softWrap: false,
+            style: TextStyle(
+              fontSize: 18,
+              letterSpacing: 6,
+              color: Palette.cyan,
+              shadows: neonShadows(Palette.cyan, strength: 0.4),
+            ),
           ),
         ),
         const SizedBox(height: 32),
@@ -166,7 +202,7 @@ class _TitleScreenState extends ConsumerState<TitleScreen> {
           label: 'Play',
           autofocus: true,
           width: 300,
-          onPressed: () => _go(GameScreen.routeName),
+          onPressed: _play,
         ),
         const SizedBox(height: 14),
         NeonButton(
@@ -194,6 +230,12 @@ class _TitleScreenState extends ConsumerState<TitleScreen> {
         color: Palette.night.withValues(alpha: 0.7),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: Palette.gold, width: 2),
+        boxShadow: [
+          BoxShadow(
+            color: Palette.gold.withValues(alpha: 0.25),
+            blurRadius: 24,
+          ),
+        ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -216,6 +258,37 @@ class _TitleScreenState extends ConsumerState<TitleScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Toggles browser full screen (web only).
+class _FullscreenButton extends StatefulWidget {
+  const new();
+
+  @override
+  State<_FullscreenButton> createState() => _FullscreenButtonState();
+}
+
+class _FullscreenButtonState extends State<_FullscreenButton> {
+  Future<void> _toggle() async {
+    if (Fullscreen.active) {
+      await Fullscreen.exit();
+    } else {
+      await Fullscreen.enter(lockLandscape: Fullscreen.touchBrowser);
+    }
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final on = Fullscreen.active;
+    return IconButton(
+      tooltip: on ? 'Exit full screen' : 'Full screen',
+      iconSize: 36,
+      color: Palette.cyan,
+      icon: Icon(on ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded),
+      onPressed: () => unawaited(_toggle()),
     );
   }
 }

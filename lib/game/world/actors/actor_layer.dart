@@ -3,31 +3,28 @@ import 'dart:ui';
 
 import 'package:curveshot/app/palette.dart';
 import 'package:curveshot/game/curveshot_game.dart';
+import 'package:curveshot/game/fx/neon.dart';
 import 'package:curveshot/game/world/actors/actor.dart';
 import 'package:flame/components.dart';
 
-/// Draws live stickmen and props, procedurally with Canvas.
+/// Draws live stickmen and props, procedurally with Canvas, as neon tubes.
 ///
-/// Bad and good guys differ by shape as well as colour: bad guys wear a
-/// visor, hold a gun and stand wide; good guys raise both arms and have a
-/// halo. That keeps them readable in greyscale.
+/// Bad and good guys differ by shape and motion as well as colour, so they
+/// read in greyscale and from a few metres away:
+/// - bad guys are red-orange angular robots: zig-zag legs, a wedge torso,
+///   a hex head with horns and a glowing visor slit, a gun held forward,
+///   and a twitchy, flickering idle;
+/// - good guys are warm white and round: soft legs, both hands up, a round
+///   head with a smile, a halo and a slow, calm bob.
 class ActorLayer extends Component with HasGameReference<CurveShotGame> {
   /// Creates the actor renderer.
   new() : super(priority: 18);
 
   static const Color _badColor = Palette.enemy;
-  static const Color _goodColor = Color(0xFF7DF3FF);
+  static const Color _goodColor = Palette.friend;
 
-  final Paint _limb = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeCap = StrokeCap.round
-    ..strokeJoin = StrokeJoin.round
-    ..strokeWidth = 4.5;
-  final Paint _glowLimb = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeCap = StrokeCap.round
-    ..strokeWidth = 12
-    ..blendMode = BlendMode.plus;
+  final NeonPen _pen = NeonPen(width: 3.4);
+  final NeonPen _thinPen = NeonPen(width: 2);
   final Paint _fill = Paint();
   final Paint _stroke = Paint()
     ..style = PaintingStyle.stroke
@@ -35,11 +32,13 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
   final Paint _thin = Paint()
     ..style = PaintingStyle.stroke
     ..strokeWidth = 1.5;
-  final Paint _orbGlow = Paint()..blendMode = BlendMode.plus;
-  final Paint _orbRing = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 3.5;
+  final Paint _orbGlow = Paint()
+    ..blendMode = BlendMode.plus
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14);
   final Path _glyph = Path();
+  final Path _body = Path();
+  final Path _head = Path();
+  final Path _limbs = Path();
 
   @override
   void render(Canvas canvas) {
@@ -47,15 +46,17 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
     final left = game.viewLeft - 60;
     final right = game.viewLeft + game.viewWidth + 60;
     final hq = game.highQuality;
+    _pen.highQuality = hq;
+    _thinPen.highQuality = hq;
     for (final chunk in game.run.level.chunks) {
       if (chunk.endX < left || chunk.startX > right) continue;
       for (final a in chunk.actors) {
         if (!a.alive || a.x + a.w < left || a.x > right) continue;
         switch (a.kind) {
           case ActorKind.badGuy:
-            _stickman(canvas, a, t, bad: true, glow: hq);
+            _robot(canvas, a, t);
           case ActorKind.goodGuy:
-            _stickman(canvas, a, t, bad: false, glow: hq);
+            _civilian(canvas, a, t);
           case ActorKind.crate:
             _crate(canvas, a);
           case ActorKind.barrel:
@@ -78,9 +79,7 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
   void _toFeet(Canvas canvas, Actor a) {
     canvas.save();
     if (a.onCeiling) {
-      canvas
-        ..translate(a.centerX, a.y)
-        ..scale(1, 1);
+      canvas.translate(a.centerX, a.y);
     } else {
       canvas
         ..translate(a.centerX, a.y + a.h)
@@ -88,95 +87,151 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
     }
   }
 
-  void _stickman(
-    Canvas canvas,
-    Actor a,
-    double t, {
-    required bool bad,
-    required bool glow,
-  }) {
-    final color = bad ? _badColor : _goodColor;
-    final breathe = math.sin(t * 3 + a.phase) * 1.6;
-    final sway = math.sin(t * 1.7 + a.phase) * 2.2;
-    _limb.color = color;
-    _glowLimb.color = color.withValues(alpha: 0.22);
+  /// The bad guy: an angular red-orange robot facing the bullet (left).
+  void _robot(Canvas canvas, Actor a, double t) {
+    // Twitchy idle: a quick stepped jitter rather than a smooth sway.
+    final tick = (t * 14 + a.phase * 7).floor();
+    final jx = ((tick * 7919) % 5 - 2) * 0.45;
+    final breathe = math.sin(t * 5 + a.phase) * 1.2;
+    // The visor flickers off for a moment now and then.
+    final flicker = (tick + a.phase.floor()) % 23 == 0 ? 0.35 : 1.0;
 
     _toFeet(canvas, a);
-    // y grows away from the surface. Hips at 34, shoulders at 58, head 68.
-    final hipX = sway * 0.4;
-    const hipY = 34.0;
-    final shoulderY = 58 + breathe;
-    final headY = 69 + breathe;
+    canvas.translate(jx, 0);
+    const hipY = 30.0;
+    final shoulderY = 56 + breathe;
+    final headY = 66 + breathe;
 
-    final path = Path();
-    if (bad) {
-      // Wide aggressive stance.
-      path
-        ..moveTo(-12, 0)
-        ..lineTo(hipX, hipY)
-        ..lineTo(12, 0)
-        ..moveTo(hipX, hipY)
-        ..lineTo(sway * 0.6, shoulderY)
-        // Both arms forward holding the gun.
-        ..moveTo(sway * 0.6, shoulderY - 2)
-        ..lineTo(-12, shoulderY - 8)
-        ..moveTo(sway * 0.6, shoulderY - 2)
-        ..lineTo(-14, shoulderY - 2);
-    } else {
-      // Relaxed stance, both arms raised and waving.
-      final wave = math.sin(t * 6 + a.phase) * 5;
-      path
-        ..moveTo(-7, 0)
-        ..lineTo(hipX, hipY)
-        ..lineTo(7, 0)
-        ..moveTo(hipX, hipY)
-        ..lineTo(sway * 0.6, shoulderY)
-        ..moveTo(sway * 0.6, shoulderY - 2)
-        ..lineTo(-12 + wave, shoulderY + 18)
-        ..moveTo(sway * 0.6, shoulderY - 2)
-        ..lineTo(12 - wave, shoulderY + 18);
-    }
-    if (glow) canvas.drawPath(path, _glowLimb);
-    canvas.drawPath(path, _limb);
+    // Zig-zag legs with knees, wide stance.
+    _limbs
+      ..reset()
+      ..moveTo(-14, 0)
+      ..lineTo(-8, 15)
+      ..lineTo(-4, hipY)
+      ..moveTo(14, 0)
+      ..lineTo(9, 15)
+      ..lineTo(4, hipY)
+      // Gun arm reaching forward from the front shoulder.
+      ..moveTo(-8, shoulderY - 2)
+      ..lineTo(-15, shoulderY - 10)
+      ..lineTo(-22, shoulderY - 7);
+    // Wedge torso, wide at the shoulders.
+    _body
+      ..reset()
+      ..moveTo(-5, hipY)
+      ..lineTo(5, hipY)
+      ..lineTo(12, shoulderY)
+      ..lineTo(-12, shoulderY)
+      ..close();
+    // Hex head with two horns.
+    _head
+      ..reset()
+      ..moveTo(-8, headY - 6)
+      ..lineTo(8, headY - 6)
+      ..lineTo(11, headY + 2)
+      ..lineTo(7, headY + 10)
+      ..lineTo(-7, headY + 10)
+      ..lineTo(-11, headY + 2)
+      ..close()
+      ..moveTo(-6, headY + 10)
+      ..lineTo(-11, headY + 17)
+      ..moveTo(6, headY + 10)
+      ..lineTo(11, headY + 17);
 
-    final headX = sway * 0.7;
     _fill.color = Palette.night;
     canvas
-      ..drawCircle(Offset(headX, headY), 9, _fill)
-      ..drawCircle(Offset(headX, headY), 9, _limb);
-    if (bad) {
-      // Visor across the face and a gun silhouette in front.
-      _fill.color = color;
-      canvas
-        ..drawRect(Rect.fromLTWH(headX - 10, headY - 1, 13, 5), _fill)
-        ..drawRect(Rect.fromLTWH(-28, shoulderY - 9, 16, 5), _fill)
-        ..drawRect(Rect.fromLTWH(-17, shoulderY - 13, 4, 6), _fill);
-    } else {
-      // Halo ring above the head.
-      _stroke.color = Palette.white;
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(headX, headY + 16),
-          width: 18,
-          height: 6,
-        ),
-        _stroke,
-      );
-    }
+      ..drawPath(_body, _fill)
+      ..drawRect(Rect.fromLTRB(-11, headY - 6, 11, headY + 10), _fill);
+    _pen
+      ..color(_badColor)
+      ..path(canvas, _limbs)
+      ..path(canvas, _body)
+      ..path(canvas, _head);
+    // Gun: a short barrel in front of the hand.
+    _thinPen
+      ..color(_badColor)
+      ..rect(canvas, Rect.fromLTRB(-34, shoulderY - 10, -20, shoulderY - 4));
+    // Visor slit across the front of the face: white-hot.
+    _thinPen
+      ..color(Palette.gold, glow: flicker * 1.4)
+      ..line(canvas, Offset(-9, headY + 3), Offset(3, headY + 3));
     canvas.restore();
   }
 
+  /// The good guy: a round warm-white civilian, hands up, with a halo.
+  void _civilian(Canvas canvas, Actor a, double t) {
+    final bob = math.sin(t * 2.2 + a.phase) * 2;
+    final wave = math.sin(t * 3 + a.phase) * 4;
+
+    _toFeet(canvas, a);
+    const hipY = 32.0;
+    final shoulderY = 56 + bob;
+    final headY = 68 + bob;
+
+    // Soft rounded legs, torso and both arms raised.
+    _limbs
+      ..reset()
+      ..moveTo(-8, 0)
+      ..quadraticBezierTo(-6, 18, 0, hipY)
+      ..quadraticBezierTo(6, 18, 8, 0)
+      ..moveTo(0, hipY)
+      ..lineTo(0, shoulderY)
+      ..moveTo(0, shoulderY - 3)
+      ..quadraticBezierTo(-12, shoulderY, -13 + wave, shoulderY + 18)
+      ..moveTo(0, shoulderY - 3)
+      ..quadraticBezierTo(12, shoulderY, 13 - wave, shoulderY + 18);
+    _pen
+      ..color(_goodColor, glow: 0.75)
+      ..path(canvas, _limbs);
+    // Open hands.
+    _pen
+      ..circle(canvas, Offset(-13 + wave, shoulderY + 20), 2.2)
+      ..circle(canvas, Offset(13 - wave, shoulderY + 20), 2.2);
+
+    final head = Offset(0, headY);
+    _fill.color = Palette.night;
+    canvas.drawCircle(head, 10, _fill);
+    _pen.circle(canvas, head, 10);
+    // A small smile and two eyes (drawn in feet space: +y is up).
+    _thinPen
+      ..color(_goodColor, glow: 0.6)
+      ..arc(
+        canvas,
+        Rect.fromCircle(center: Offset(0, headY + 1), radius: 5),
+        math.pi * 1.2,
+        math.pi * 0.6,
+      );
+    _fill.color = _goodColor;
+    canvas
+      ..drawCircle(Offset(-3.5, headY + 2.5), 1.4, _fill)
+      ..drawCircle(Offset(3.5, headY + 2.5), 1.4, _fill);
+    // Halo floating above the head.
+    _thinPen
+      ..color(Palette.gold, glow: 0.9)
+      ..arc(
+        canvas,
+        Rect.fromCenter(center: Offset(0, headY + 17), width: 22, height: 7),
+        0,
+        math.pi * 2,
+      );
+    canvas.restore();
+  }
+
+  // Props are neutral: dark bodies with a calm neon outline in a warm
+  // colour, so they never look like a pink hazard or a red-orange enemy.
+
   void _crate(Canvas canvas, Actor a) {
     final r = Rect.fromLTWH(a.x, a.y, a.w, a.h);
-    _fill.color = const Color(0xFF5A3418);
-    _stroke.color = Palette.orange;
-    _thin.color = Palette.orange.withValues(alpha: 0.7);
+    _fill.color = const Color(0xFF1A1030);
+    _thin.color = Palette.orange.withValues(alpha: 0.55);
     canvas
       ..drawRect(r, _fill)
       ..drawLine(r.topLeft, r.bottomRight, _thin)
       ..drawLine(r.topRight, r.bottomLeft, _thin)
-      ..drawRect(r.deflate(4), _thin)
-      ..drawRect(r, _stroke);
+      ..drawRect(r.deflate(5), _thin);
+    _thinPen
+      ..color(Palette.orange, glow: 0.7)
+      ..rect(canvas, r);
   }
 
   void _barrel(Canvas canvas, Actor a) {
@@ -187,9 +242,8 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
       a.y + a.h,
       const Radius.circular(8),
     );
-    _fill.color = const Color(0xFF3B2A5E);
-    _stroke.color = Palette.gold;
-    _thin.color = Palette.gold.withValues(alpha: 0.7);
+    _fill.color = const Color(0xFF16122E);
+    _thin.color = Palette.gold.withValues(alpha: 0.6);
     canvas
       ..drawRRect(r, _fill)
       ..drawLine(
@@ -201,25 +255,23 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
         Offset(a.x, a.y + a.h * 0.72),
         Offset(a.x + a.w, a.y + a.h * 0.72),
         _thin,
-      )
-      ..drawRRect(r, _stroke);
+      );
+    _glyph
+      ..reset()
+      ..addRRect(r);
+    _thinPen
+      ..color(Palette.gold, glow: 0.7)
+      ..path(canvas, _glyph);
   }
 
-  /// A see-through pane in a warm gold frame with two white glints, so it
-  /// reads as a breakable prop and never as a hazard-red wall.
+  /// A see-through pane with two white glints, so it reads as a breakable
+  /// prop and never as a pink wall.
   void _glass(Canvas canvas, Actor a) {
-    final r = RRect.fromLTRBR(
-      a.x,
-      a.y,
-      a.x + a.w,
-      a.y + a.h,
-      const Radius.circular(3),
-    );
-    _fill.color = const Color(0xFF9FF6FF).withValues(alpha: 0.22);
-    _stroke.color = Palette.gold;
+    final r = Rect.fromLTWH(a.x, a.y, a.w, a.h);
+    _fill.color = Palette.cyan.withValues(alpha: 0.12);
     _thin.color = Palette.white.withValues(alpha: 0.75);
     canvas
-      ..drawRRect(r, _fill)
+      ..drawRect(r, _fill)
       ..drawLine(
         Offset(a.x + 4, a.y + a.h * 0.18),
         Offset(a.x + a.w - 4, a.y + a.h * 0.3),
@@ -229,46 +281,54 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
         Offset(a.x + 4, a.y + a.h * 0.36),
         Offset(a.x + a.w - 6, a.y + a.h * 0.44),
         _thin,
-      )
-      ..drawRRect(r, _stroke);
+      );
+    _thinPen
+      ..color(Palette.cyan, glow: 0.6)
+      ..rect(canvas, r);
   }
 
   void _bottles(Canvas canvas, Actor a) {
-    _fill.color = const Color(0xFF1F6B45);
-    _stroke.color = const Color(0xFF6BFFB0);
+    _fill.color = const Color(0xFF0E2A24);
+    _thinPen.color(const Color(0xFF6BFFB0), glow: 0.6);
     for (var i = 0; i < 3; i++) {
       final row = i == 2 ? 1 : 0;
       final bx = a.x + 4 + (row == 0 ? i * 16.0 : 8.0);
       final by = a.onCeiling ? a.y + row * 23.0 : a.y + a.h - 23 - row * 23.0;
-      final body = RRect.fromLTRBR(
-        bx,
-        by,
-        bx + 12,
-        by + 23,
-        const Radius.circular(4),
-      );
-      canvas
-        ..drawRRect(body, _fill)
-        ..drawRRect(body, _stroke);
+      final body = Rect.fromLTRB(bx, by, bx + 12, by + 23);
+      canvas.drawRect(body, _fill);
+      _thinPen.rect(canvas, body);
     }
   }
 
+  /// A gold ring board with a bullseye and a crosshair that turns, so it
+  /// reads as "aim here" and never as a hazard.
   void _target(Canvas canvas, Actor a, double t) {
     final c = Offset(a.centerX, a.centerY);
-    final pulse = 1 + math.sin(t * 5 + a.phase) * 0.04;
+    final pulse = 1 + math.sin(t * 5 + a.phase) * 0.05;
     final r = a.w / 2 * pulse;
-    _fill.color = Palette.white;
+    _fill.color = Palette.night.withValues(alpha: 0.85);
     canvas.drawCircle(c, r, _fill);
-    _fill.color = Palette.target;
+    _pen
+      ..color(Palette.target, glow: 1.1)
+      ..circle(canvas, c, r);
+    _thinPen
+      ..color(Palette.target)
+      ..circle(canvas, c, r * 0.6);
+    _pen
+      ..color(Palette.magenta)
+      ..fillCircle(canvas, c, r * 0.2)
+      ..circle(canvas, c, r * 0.2);
+    // Four crosshair ticks crossing the outer ring, turning slowly.
     canvas
-      ..drawCircle(c, r * 0.72, _fill)
-      ..drawCircle(c, r * 0.28, _fill);
-    _fill.color = Palette.white;
-    canvas.drawCircle(c, r * 0.46, _fill);
-    _fill.color = Palette.target;
-    canvas.drawCircle(c, r * 0.2, _fill);
-    _stroke.color = Palette.gold;
-    canvas.drawCircle(c, r, _stroke);
+      ..save()
+      ..translate(c.dx, c.dy)
+      ..rotate(t * 1.4 + a.phase);
+    _thinPen.color(Palette.white, glow: 0.8);
+    for (var i = 0; i < 4; i++) {
+      _thinPen.line(canvas, Offset(r * 0.72, 0), Offset(r * 1.3, 0));
+      canvas.rotate(math.pi / 2);
+    }
+    canvas.restore();
   }
 
   /// A cyan and white orb with a shield glyph, gently pulsing, so it never
@@ -285,8 +345,9 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
     }
     _fill.color = Palette.navy;
     canvas.drawCircle(c, r, _fill);
-    _orbRing.color = Palette.cyan;
-    canvas.drawCircle(c, r, _orbRing);
+    _pen
+      ..color(Palette.cyan)
+      ..circle(canvas, c, r);
     _thin.color = Palette.white.withValues(alpha: 0.6);
     canvas.drawCircle(c, r * 0.8, _thin);
 

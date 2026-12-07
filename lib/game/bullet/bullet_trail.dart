@@ -36,6 +36,8 @@ class BulletTrail extends Component with HasGameReference<CurveShotGame> {
   final Int32List _coreCol = Int32List((_capacity + 1) * 2);
 
   final Paint _paint = Paint()..blendMode = BlendMode.plus;
+  Color _head0 = Palette.cyan;
+  Color _tail0 = Palette.magenta;
 
   @override
   void onMount() {
@@ -89,6 +91,8 @@ class BulletTrail extends Component with HasGameReference<CurveShotGame> {
     _px[_count] = b.renderX(alpha) - math.cos(angle) * tailOffset;
     _py[_count] = b.renderY(alpha) - math.sin(angle) * tailOffset;
 
+    _head0 = game.bulletColor;
+    _tail0 = game.trailTailColor;
     _buildStrip(n, GameTuning.trailWidth, _glowPos, _glowCol, glow: true);
     _buildStrip(n, GameTuning.trailWidth * 0.32, _corePos, _coreCol);
 
@@ -149,8 +153,8 @@ class BulletTrail extends Component with HasGameReference<CurveShotGame> {
       final a = t * t;
       final int color;
       if (glow) {
-        // Magenta at the tail fading into cyan near the bullet.
-        color = _mix(Palette.magenta, Palette.cyan, t, a * 0.85);
+        // The tail colour fading into the bullet's own colour near it.
+        color = _mix(_tail0, _head0, t, a * 0.85);
       } else {
         color = _mix(Palette.white, Palette.white, t, a);
       }

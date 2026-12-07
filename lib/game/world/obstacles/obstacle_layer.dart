@@ -8,9 +8,10 @@ import 'package:curveshot/game/world/obstacles/obstacle.dart';
 import 'package:flame/components.dart';
 
 /// Draws every obstacle in the visible chunks in dark steel grown out of
-/// the floor or ceiling. Everything here hurts, so it is marked in hazard
-/// red: walls, tunnel blocks and pillars carry warning stripes, red rims
-/// and hot caps, and spikes, cogs and saws glow hot on their edges. Cogs
+/// the floor or ceiling. Everything here hurts, so it is marked in hot
+/// pink ("pink hurts"): walls, tunnel blocks and pillars carry warning
+/// stripes, pink neon rims and hot caps, and spikes, cogs and saws glow on
+/// their edges. All the pink glow pulses together, like a warning light. Cogs
 /// and saws hang from faint cables so they read as installed, not floating.
 ///
 /// Holds no rules: positions come from the obstacles' own motion functions.
@@ -48,7 +49,8 @@ class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
     ..strokeWidth = 9
     ..strokeCap = StrokeCap.round
     ..blendMode = BlendMode.plus
-    ..color = Palette.hazard.withValues(alpha: 0.28);
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5)
+    ..color = Palette.hazard.withValues(alpha: 0.5);
   final Paint _hotFill = Paint()..color = Palette.hazard;
   final Paint _stripe = Paint()
     ..strokeWidth = 7
@@ -60,10 +62,11 @@ class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
     ..color = Palette.hazard;
   final Paint _wallGlow = Paint()
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 12
+    ..strokeWidth = 10
     ..strokeJoin = StrokeJoin.round
     ..blendMode = BlendMode.plus
-    ..color = Palette.hazard.withValues(alpha: 0.2);
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7)
+    ..color = Palette.hazard.withValues(alpha: 0.45);
   final Paint _cable = Paint()
     ..strokeWidth = 1.5
     ..color = const Color(0xFF2A2550);
@@ -115,6 +118,11 @@ class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
     final left = game.viewLeft - 80;
     final right = game.viewLeft + game.viewWidth + 80;
     final hq = game.highQuality;
+    // One shared warning pulse for every hazard on screen.
+    final pulse = 0.5 + 0.5 * math.sin(t * 5.5);
+    _wallGlow.color = Palette.hazard.withValues(alpha: 0.32 + 0.3 * pulse);
+    _hotGlow.color = Palette.hazard.withValues(alpha: 0.4 + 0.35 * pulse);
+    _wallRim.color = Palette.hot(Palette.hazard, 0.15 + 0.25 * pulse);
 
     for (final chunk in run.level.chunks) {
       if (chunk.endX < left || chunk.startX > right) continue;

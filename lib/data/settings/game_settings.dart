@@ -22,6 +22,7 @@ class GameSettings {
     this.showFps = false,
     this.tutorialSeen = false,
     this.lastName = '',
+    this.bulletColor = 0,
   });
 
   /// Reads settings from JSON, falling back to defaults per field.
@@ -40,6 +41,12 @@ class GameSettings {
       showFps: json['showFps'] == true,
       tutorialSeen: json['tutorialSeen'] == true,
       lastName: json['lastName'] is String ? json['lastName']! as String : '',
+      bulletColor: json['bulletColor'] is int
+          ? (json['bulletColor']! as int).clamp(
+              0,
+              GameSettings.bulletColorCount - 1,
+            )
+          : 0,
     );
   }
 
@@ -67,6 +74,12 @@ class GameSettings {
   /// Last name entered, used to prefill name entry.
   final String lastName;
 
+  /// Index of the bullet colour picked before the last run.
+  final int bulletColor;
+
+  /// How many bullet colours there are to pick from.
+  static const int bulletColorCount = 6;
+
   /// A copy with some fields changed.
   GameSettings copyWith({
     double? musicVolume,
@@ -77,6 +90,7 @@ class GameSettings {
     bool? showFps,
     bool? tutorialSeen,
     String? lastName,
+    int? bulletColor,
   }) => GameSettings(
     musicVolume: musicVolume ?? this.musicVolume,
     sfxVolume: sfxVolume ?? this.sfxVolume,
@@ -86,6 +100,7 @@ class GameSettings {
     showFps: showFps ?? this.showFps,
     tutorialSeen: tutorialSeen ?? this.tutorialSeen,
     lastName: lastName ?? this.lastName,
+    bulletColor: bulletColor ?? this.bulletColor,
   );
 
   /// JSON form.
@@ -98,5 +113,6 @@ class GameSettings {
     'showFps': showFps,
     'tutorialSeen': tutorialSeen,
     'lastName': lastName,
+    'bulletColor': bulletColor,
   };
 }

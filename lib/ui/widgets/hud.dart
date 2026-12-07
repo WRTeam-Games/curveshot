@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:curveshot/app/palette.dart';
 import 'package:curveshot/app/theme.dart';
 import 'package:curveshot/core/number_format.dart';
+import 'package:curveshot/core/play_band.dart';
 import 'package:curveshot/core/tuning.dart';
 import 'package:curveshot/game/curveshot_game.dart';
 import 'package:flutter/material.dart';
@@ -18,34 +19,67 @@ class Hud extends StatelessWidget {
   /// The running game.
   final CurveShotGame game;
 
+  /// Width the HUD row is laid out at before being scaled down to fit a
+  /// narrow screen.
+  static const double _designWidth = 720;
+
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 8, 20, 0),
-        child: ValueListenableBuilder<HudData>(
-          valueListenable: game.hud,
-          builder: (context, data, _) => Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              IconButton(
-                tooltip: 'Pause',
-                iconSize: 40,
-                color: Palette.white.withValues(alpha: 0.8),
-                icon: const Icon(Icons.pause_circle_outline_rounded),
-                onPressed: game.pause,
-              ),
-              const SizedBox(width: 8),
-              IgnorePointer(
-                child: _Combo(game: game, data: data),
-              ),
-              const Spacer(),
-              IgnorePointer(child: RollingScore(score: data.score)),
-              const Spacer(),
-              IgnorePointer(child: _Shields(count: data.shields)),
-            ],
+    return LayoutBuilder(
+      builder: (context, box) {
+        final band = PlayBand.fit(box.maxWidth, box.maxHeight);
+        final row = _row();
+        final narrow = box.maxWidth < _designWidth;
+        final fitted = narrow
+            ? FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.topCenter,
+                child: SizedBox(width: _designWidth, child: row),
+              )
+            : row;
+        if (band.isPortrait) {
+          // Upright phone: sit the HUD just above the play band.
+          return Padding(
+            padding: EdgeInsets.only(
+              top: math.max(MediaQuery.paddingOf(context).top, band.top - 72),
+              left: 4,
+              right: 8,
+            ),
+            child: Align(alignment: Alignment.topCenter, child: fitted),
+          );
+        }
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 20, 0),
+            child: Align(alignment: Alignment.topCenter, child: fitted),
           ),
-        ),
+        );
+      },
+    );
+  }
+
+  Widget _row() {
+    return ValueListenableBuilder<HudData>(
+      valueListenable: game.hud,
+      builder: (context, data, _) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          IconButton(
+            tooltip: 'Pause',
+            iconSize: 40,
+            color: Palette.white.withValues(alpha: 0.8),
+            icon: const Icon(Icons.pause_circle_outline_rounded),
+            onPressed: game.pause,
+          ),
+          const SizedBox(width: 8),
+          IgnorePointer(
+            child: _Combo(game: game, data: data),
+          ),
+          const Spacer(),
+          IgnorePointer(child: RollingScore(score: data.score)),
+          const Spacer(),
+          IgnorePointer(child: _Shields(count: data.shields)),
+        ],
       ),
     );
   }

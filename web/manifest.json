@@ -3,11 +3,16 @@
     "short_name": "CurveShot",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#020107",
-    "theme_color": "#020107",
+    "background_color": "#03020C",
+    "theme_color": "#03020C",
     "description": "A free one-button neon arcade game. Tap to flip gravity and chase a high score.",
     "orientation": "landscape",
     "prefer_related_applications": false,
+    "categories": [
+        "games",
+        "entertainment"
+    ],
+    "lang": "en",
     "icons": [
         {
             "src": "icons/Icon-192.png",
@@ -31,10 +36,5 @@
             "type": "image/png",
             "purpose": "maskable"
         }
-    ],
-    "categories": [
-        "games",
-        "entertainment"
-    ],
-    "lang": "en"
+    ]
 }

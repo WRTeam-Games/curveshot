@@ -30,6 +30,11 @@ abstract final class GameTuning {
   /// ultrawide players don't see further ahead.
   static const double maxAspectRatio = 21 / 9;
 
+  /// Narrowest aspect ratio the camera shows. Taller screens (a phone held
+  /// upright) get a centred band of this shape. 4:3, so tablets and 4:3
+  /// monitors still fill the screen.
+  static const double minAspectRatio = 4 / 3;
+
   /// Thickness of the solid floor and ceiling bands, in world units.
   static const double surfaceThickness = 44;
 
@@ -120,6 +125,10 @@ abstract final class GameTuning {
 
   /// Width of the trail ribbon at the bullet, in world units.
   static const double trailWidth = 13;
+
+  /// Seconds the bullet colour picker waits before picking the last
+  /// colour on its own.
+  static const double bulletPickSeconds = 5;
 
   // ---------------------------------------------------------------------------
   // Surface sparks

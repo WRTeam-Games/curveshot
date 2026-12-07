@@ -75,19 +75,32 @@ class _NeonButtonState extends State<NeonButton> {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
               width: widget.width,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: lit ? 0.18 : 0.06),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: color.withValues(alpha: _enabled ? 1 : 0.4),
-                  width: lit ? 2.5 : 1.5,
+              padding: const EdgeInsets.symmetric(vertical: 15),
+              // Chamfered corners read as sharper and more "arcade" than
+              // round ones.
+              decoration: ShapeDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    color.withValues(alpha: lit ? 0.32 : 0.14),
+                    color.withValues(alpha: lit ? 0.12 : 0.03),
+                  ],
                 ),
-                boxShadow: _enabled
+                shape: BeveledRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(
+                    color: _enabled
+                        ? Palette.hot(color, lit ? 0.45 : 0.1)
+                        : color.withValues(alpha: 0.4),
+                    width: lit ? 2.5 : 2,
+                  ),
+                ),
+                shadows: _enabled
                     ? [
                         BoxShadow(
-                          color: color.withValues(alpha: lit ? 0.55 : 0.25),
-                          blurRadius: lit ? 26 : 14,
+                          color: color.withValues(alpha: lit ? 0.7 : 0.35),
+                          blurRadius: lit ? 28 : 16,
                         ),
                       ]
                     : null,

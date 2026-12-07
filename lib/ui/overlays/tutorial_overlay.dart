@@ -14,55 +14,74 @@ class TutorialOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final tall = size.height > size.width;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onDone,
       child: ColoredBox(
         color: Palette.night.withValues(alpha: 0.85),
         child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'HOW TO PLAY',
-                  style: TextStyle(
-                    fontSize: 44,
-                    fontWeight: FontWeight.w900,
-                    color: Palette.white,
-                    shadows: neonShadows(Palette.magenta),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'HOW TO PLAY',
+                    style: TextStyle(
+                      fontSize: 44,
+                      fontWeight: FontWeight.w900,
+                      color: Palette.white,
+                      shadows: neonShadows(Palette.magenta),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 28),
-                const Wrap(
-                  spacing: 24,
-                  runSpacing: 24,
-                  alignment: WrapAlignment.center,
-                  children: [
-                    _Tip(
-                      icon: Icons.touch_app_rounded,
-                      color: Palette.cyan,
-                      title: 'TAP',
-                      text: 'to flip gravity',
+                  const SizedBox(height: 28),
+                  SizedBox(
+                    // Four in a row on a wide screen, two by two upright.
+                    width: tall ? 480 : 1000,
+                    child: const Wrap(
+                      spacing: 24,
+                      runSpacing: 24,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        _Tip(
+                          icon: Icons.touch_app_rounded,
+                          color: Palette.cyan,
+                          title: 'TAP',
+                          text: 'to flip gravity',
+                        ),
+                        _Tip(
+                          icon: Icons.gps_fixed_rounded,
+                          color: Palette.enemy,
+                          title: 'HIT',
+                          text: 'red robots and gold targets',
+                        ),
+                        _Tip(
+                          icon: Icons.front_hand_rounded,
+                          color: Palette.friend,
+                          title: 'SPARE',
+                          text: 'white people with halos',
+                        ),
+                        _Tip(
+                          icon: Icons.warning_amber_rounded,
+                          color: Palette.hazard,
+                          title: 'DODGE',
+                          text: 'anything pink: it hurts',
+                        ),
+                      ],
                     ),
-                    _Tip(
-                      icon: Icons.gps_fixed_rounded,
-                      color: Palette.enemy,
-                      title: 'HIT',
-                      text: 'the green ones with visors',
-                    ),
-                    _Tip(
-                      icon: Icons.front_hand_rounded,
-                      color: Color(0xFF7DF3FF),
-                      title: 'AVOID',
-                      text: 'the blue ones with halos',
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 32),
-                NeonButton(label: 'Start', autofocus: true, onPressed: onDone),
-              ],
+                  ),
+                  const SizedBox(height: 32),
+                  NeonButton(
+                    label: 'Start',
+                    autofocus: true,
+                    onPressed: onDone,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -87,7 +106,7 @@ class _Tip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 240,
+      width: 220,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),

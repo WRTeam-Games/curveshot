@@ -5,12 +5,14 @@ import 'package:curveshot/data/settings/game_settings.dart';
 import 'package:curveshot/data/settings/settings_notifier.dart';
 import 'package:curveshot/game/curveshot_game.dart';
 import 'package:curveshot/services/audio_service.dart';
+import 'package:curveshot/ui/overlays/bullet_pick_overlay.dart';
 import 'package:curveshot/ui/overlays/game_over_overlay.dart';
 import 'package:curveshot/ui/overlays/pause_overlay.dart';
 import 'package:curveshot/ui/overlays/tutorial_overlay.dart';
 import 'package:curveshot/ui/screens/settings_screen.dart';
 import 'package:curveshot/ui/widgets/debug_overlay.dart';
 import 'package:curveshot/ui/widgets/hud.dart';
+import 'package:curveshot/ui/widgets/portrait_frame.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,6 +34,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   late CurveShotGame _game = _newGame();
   int _runId = 0;
   bool _tutorial = false;
+  bool _picking = true;
   late final AppLifecycleListener _lifecycle;
 
   GameSettings get _settings => ref.read(settingsProvider.notifier).current;
@@ -43,7 +46,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   void initState() {
     super.initState();
     _tutorial = !_settings.tutorialSeen;
-    if (_tutorial) _game.hold(on: true);
+    _game.hold(on: true);
     _lifecycle = AppLifecycleListener(
       onInactive: _autoPause,
       onHide: _autoPause,
@@ -58,12 +61,11 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   }
 
   void _autoPause() {
-    if (!_tutorial) _game.pause();
+    if (!_tutorial && !_picking) _game.pause();
   }
 
   void _finishTutorial() {
     setState(() => _tutorial = false);
-    _game.hold(on: false);
     unawaited(
       ref
           .read(settingsProvider.notifier)
@@ -71,9 +73,18 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     );
   }
 
+  void _pickBullet(int index) {
+    setState(() => _picking = false);
+    final notifier = ref.read(settingsProvider.notifier);
+    _game.settings = notifier.current.copyWith(bulletColor: index);
+    _game.hold(on: false);
+    unawaited(notifier.change((s) => s.copyWith(bulletColor: index)));
+  }
+
   void _playAgain() => setState(() {
     _runId++;
-    _game = _newGame();
+    _game = _newGame()..hold(on: true);
+    _picking = true;
   });
 
   void _toTitle() => Navigator.of(context).popUntil((r) => r.isFirst);
@@ -120,6 +131,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                 },
               ),
             ),
+            const Positioned.fill(child: PortraitFrame()),
             // The HUD hides the moment the run ends.
             ValueListenableBuilder<bool>(
               valueListenable: _game.runOver,
@@ -130,7 +142,15 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             ),
             if (showFps) DebugOverlay(game: _game),
             if (_tutorial)
-              Positioned.fill(child: TutorialOverlay(onDone: _finishTutorial)),
+              Positioned.fill(child: TutorialOverlay(onDone: _finishTutorial))
+            else if (_picking)
+              Positioned.fill(
+                child: BulletPickOverlay(
+                  key: ValueKey('pick$_runId'),
+                  initial: _settings.bulletColor,
+                  onPick: _pickBullet,
+                ),
+              ),
           ],
         ),
       ),

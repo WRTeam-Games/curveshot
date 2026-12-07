@@ -13,13 +13,9 @@ void main() {
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
   if (mobile) {
-    // Landscape, full screen: the corridor needs the width.
-    unawaited(
-      SystemChrome.setPreferredOrientations([
-        DeviceOrientation.landscapeLeft,
-        DeviceOrientation.landscapeRight,
-      ]),
-    );
+    // Full screen in any orientation. Landscape fills the screen; upright
+    // shows the play area as a centred band (see PlayBand).
+    unawaited(SystemChrome.setPreferredOrientations(DeviceOrientation.values));
     unawaited(
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky),
     );

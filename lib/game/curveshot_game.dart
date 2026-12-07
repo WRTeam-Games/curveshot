@@ -4,6 +4,7 @@ import 'package:curveshot/app/palette.dart';
 import 'package:curveshot/core/fixed_step.dart';
 import 'package:curveshot/core/math/easing.dart';
 import 'package:curveshot/core/number_format.dart';
+import 'package:curveshot/core/play_band.dart';
 import 'package:curveshot/core/tuning.dart';
 import 'package:curveshot/data/settings/game_settings.dart';
 import 'package:curveshot/game/background/background.dart';
@@ -133,6 +134,18 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
       ..setSfxVolume(value.sfxVolume);
   }
 
+  /// The bullet's neon colour (casing rim, glow and trail head).
+  Color get bulletColor =>
+      Palette.bulletColors[_settings.bulletColor.clamp(
+        0,
+        Palette.bulletColors.length - 1,
+      )];
+
+  /// The trail's tail colour: pink, or ice blue for a pink bullet, so the
+  /// ribbon always fades through both theme colours.
+  Color get trailTailColor =>
+      bulletColor == Palette.magenta ? Palette.cyan : Palette.magenta;
+
   /// True on High graphics quality.
   bool get highQuality => _settings.quality == GraphicsQuality.high;
 
@@ -161,14 +174,12 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
   void onGameResize(Vector2 size) {
     super.onGameResize(size);
     if (size.x <= 0 || size.y <= 0) return;
-    final aspect = math.min(size.x / size.y, GameTuning.maxAspectRatio);
-    final viewportHeight = size.y;
-    final viewportWidth = viewportHeight * aspect;
+    final band = PlayBand.fit(size.x, size.y);
     camera.viewport
-      ..size = Vector2(viewportWidth, viewportHeight)
-      ..position = Vector2((size.x - viewportWidth) / 2, 0);
-    camera.viewfinder.zoom = viewportHeight / GameTuning.worldHeight;
-    viewWidth = GameTuning.worldHeight * aspect;
+      ..size = Vector2(band.width, band.height)
+      ..position = Vector2(band.left, band.top);
+    camera.viewfinder.zoom = band.height / GameTuning.worldHeight;
+    viewWidth = band.worldWidth;
   }
 
   /// Starts a fresh run (attract mode uses this to loop).
@@ -286,7 +297,7 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
       final e = events[i];
       switch (e.type) {
         case RunEventType.flip:
-          _effects.ring(e.x, e.y, Palette.cyan, radius: 60, life: 0.28);
+          _effects.ring(e.x, e.y, bulletColor, radius: 60, life: 0.28);
           _sfx(Sfx.flip, pitch: e.value < 0 ? 1.08 : 0.94);
         case RunEventType.badKill:
           _effects
@@ -297,6 +308,8 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
               ceiling: e.onCeiling,
               pushX: run.bullet.vx,
             )
+            ..ring(e.x, e.y, Palette.enemy, life: 0.3)
+            ..burst(e.x, e.y, Palette.gold, count: hq ? 14 : 6)
             ..popup(e.x, e.y - 50, '+${groupDigits(e.value)}', bad: false);
           _addTrauma(0.25);
           _sfx(Sfx.badHit);
@@ -306,10 +319,11 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
             ..ragdoll(
               e.x,
               e.y,
-              const Color(0xFF7DF3FF),
+              Palette.friend,
               ceiling: e.onCeiling,
               pushX: run.bullet.vx,
             )
+            ..ring(e.x, e.y, Palette.danger, radius: 90, life: 0.4)
             ..popup(e.x, e.y - 50, groupDigits(e.value), bad: true);
           _flash.damage(0.35);
           _addTrauma(0.2);
@@ -335,8 +349,9 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
           if (!autopilot) haptics.light(enabled: _settings.haptics);
         case RunEventType.obstacleHit:
           _effects
-            ..sparks(e.x, e.y, Palette.danger, count: hq ? 26 : 12)
-            ..burst(e.x, e.y, Palette.orange, count: 18);
+            ..sparks(e.x, e.y, Palette.hazard, count: hq ? 26 : 12)
+            ..ring(e.x, e.y, Palette.hazard, radius: 110)
+            ..burst(e.x, e.y, Palette.white, count: 14);
           _flash.damage(0.85);
           _addTrauma(0.7);
           _sfx(Sfx.shieldLoss);

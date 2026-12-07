@@ -46,8 +46,8 @@ flutter_launcher_icons:
   web:
     generate: true
     image_path: assets/branding/logo.png
-    background_color: "#14063A"
-    theme_color: "#14063A"
+    background_color: "#03020C"
+    theme_color: "#03020C"
   macos:
     generate: true
     image_path: assets/branding/logo.png

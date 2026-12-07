@@ -230,11 +230,7 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
           children: [
             stat('NEAR MISSES', groupDigits(run.nearMisses), Palette.cyan),
             stat('BAD GUYS', groupDigits(s.badKills), Palette.enemy),
-            stat(
-              'GOOD GUYS HIT',
-              groupDigits(s.goodHits),
-              const Color(0xFF7DF3FF),
-            ),
+            stat('GOOD GUYS HIT', groupDigits(s.goodHits), Palette.friend),
             stat('PROPS', groupDigits(s.propsBroken), Palette.orange),
             stat('BEST COMBO', 'x${groupDigits(s.bestCombo)}', Palette.gold),
           ],

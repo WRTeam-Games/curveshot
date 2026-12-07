@@ -9,9 +9,11 @@ import 'package:curveshot/game/curveshot_game.dart';
 import 'package:flame/components.dart';
 import 'package:flutter/painting.dart' show HSVColor;
 
-/// Screen-space parallax backdrop: gradient sky, far grid, two skyline
-/// layers, drifting stars and near speed lines that get denser with speed.
-/// The palette's hue shifts a little at every distance milestone.
+/// Screen-space synthwave backdrop: a blue-to-pink sky, stars, a striped
+/// neon sun, two skyline layers with blue rooflines and pink windows, a
+/// perspective grid floor scrolling toward the horizon, and near speed
+/// lines that get denser with speed. The hue shifts a little at every
+/// distance milestone.
 class Background extends Component with HasGameReference<CurveShotGame> {
   /// Creates the backdrop.
   new();
@@ -22,12 +24,25 @@ class Background extends Component with HasGameReference<CurveShotGame> {
   static const int _buildings = 34;
   static const int _stars = 80;
   static const int _speedLines = 28;
+  static const double _horizonFrac = 0.64;
+  static const int _floorLines = 22;
 
   final Paint _gradient = Paint();
   final Paint _grid = Paint()..strokeWidth = 1;
   final Paint _skyFar = Paint();
   final Paint _skyNear = Paint();
   final Paint _window = Paint();
+  final Paint _roof = Paint()
+    ..strokeWidth = 1.5
+    ..blendMode = BlendMode.plus;
+  final Paint _sun = Paint();
+  final Paint _sunGlow = Paint()
+    ..blendMode = BlendMode.plus
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 40);
+  final Paint _horizon = Paint()..blendMode = BlendMode.plus;
+  final Paint _floorGrid = Paint()
+    ..strokeWidth = 1.2
+    ..blendMode = BlendMode.plus;
   final Paint _star = Paint()..blendMode = BlendMode.plus;
   final Paint _line = Paint()
     ..strokeCap = StrokeCap.round
@@ -97,10 +112,37 @@ class Background extends Component with HasGameReference<CurveShotGame> {
       [_shift(Palette.night, shift), _shift(Palette.navy, shift), bottom],
       const [0, 0.55, 1],
     );
-    _grid.color = _shift(const Color(0xFF1A0F3A), shift).withValues(alpha: 0.5);
-    _skyFar.color = _shift(const Color(0xFF0B0722), shift);
-    _skyNear.color = _shift(const Color(0xFF0F0A2C), shift);
-    _window.color = _shift(Palette.magenta, shift).withValues(alpha: 0.12);
+    _grid.color = _shift(
+      const Color(0xFF14204A),
+      shift,
+    ).withValues(alpha: 0.35);
+    _skyFar.color = _shift(const Color(0xFF0A0A26), shift);
+    _skyNear.color = _shift(const Color(0xFF080820), shift);
+    _window.color = _shift(Palette.magenta, shift).withValues(alpha: 0.22);
+    _roof.color = _shift(Palette.blue, shift).withValues(alpha: 0.55);
+    _floorGrid.color = _shift(Palette.magenta, shift).withValues(alpha: 0.32);
+    final horizonY = _size.height * _horizonFrac;
+    _sun.shader = Gradient.linear(
+      Offset(0, horizonY - _size.height * 0.34),
+      Offset(0, horizonY),
+      // Pink into violet, kept dim, so the gold targets stay the only
+      // bright warm thing on screen.
+      [
+        _shift(Palette.magenta, shift).withValues(alpha: 0.75),
+        _shift(const Color(0xFF5A1FD0), shift).withValues(alpha: 0.6),
+      ],
+    );
+    _sunGlow.color = _shift(Palette.magenta, shift).withValues(alpha: 0.35);
+    _horizon.shader = Gradient.linear(
+      Offset(0, horizonY - 60),
+      Offset(0, horizonY + 30),
+      [
+        const Color(0x00000000),
+        _shift(Palette.magenta, shift).withValues(alpha: 0.35),
+        const Color(0x00000000),
+      ],
+      const [0, 0.7, 1],
+    );
   }
 
   @override
@@ -124,29 +166,68 @@ class Background extends Component with HasGameReference<CurveShotGame> {
     }
 
     final spacing = _gridSpacing * zoom;
+    final horizonY = h * _horizonFrac;
     if (spacing >= 4) {
       final shift = (camX * _gridParallax * zoom) % spacing;
       for (var x = -shift; x < w; x += spacing) {
-        canvas.drawLine(Offset(x, 0), Offset(x, h), _grid);
+        canvas.drawLine(Offset(x, 0), Offset(x, horizonY), _grid);
       }
-      for (var y = spacing * 0.5; y < h; y += spacing) {
+      for (var y = spacing * 0.5; y < horizonY; y += spacing) {
         canvas.drawLine(Offset(0, y), Offset(w, y), _grid);
       }
     }
 
-    final floorScreen = GameTuning.floorY / GameTuning.worldHeight * h;
-    _skyline(canvas, _farX, _farW, _farH, 0.1, floorScreen, zoom, _skyFar, hq);
+    // Striped retro sun sitting on the horizon, far away, so it stays put.
+    final sunR = h * 0.26;
+    final sunC = Offset(w * 0.72, horizonY - sunR * 0.55);
+    if (hq) canvas.drawCircle(sunC, sunR * 1.1, _sunGlow);
+    canvas
+      ..save()
+      ..clipRect(Rect.fromLTRB(0, 0, w, horizonY))
+      ..drawCircle(sunC, sunR, _sun);
+    // Dark slits across the lower half of the sun.
+    for (var i = 0; i < 6; i++) {
+      final y = sunC.dy + sunR * (0.05 + i * 0.12);
+      final th = sunR * (0.02 + i * 0.013);
+      canvas.drawRect(Rect.fromLTRB(0, y, w, y + th), _skyNear);
+    }
+    canvas.restore();
+
+    _skyline(canvas, _farX, _farW, _farH, 0.1, horizonY, zoom, _skyFar, hq);
     _skyline(
       canvas,
       _nearX,
       _nearW,
       _nearH,
       0.2,
-      floorScreen,
+      horizonY,
       zoom,
       _skyNear,
       false,
     );
+
+    // Perspective grid floor from the horizon down to the corridor floor.
+    final floorScreen = GameTuning.floorY / GameTuning.worldHeight * h;
+    canvas
+      ..drawRect(Rect.fromLTRB(0, horizonY, w, floorScreen), _skyNear)
+      ..drawRect(Rect.fromLTRB(0, horizonY - 60, w, horizonY + 30), _horizon);
+    final depth = floorScreen - horizonY;
+    final scroll = (camX * 0.004) % 1.0;
+    for (var i = 0; i < 10; i++) {
+      // Lines bunch up toward the horizon.
+      final k = (i + 1 - scroll) / 10;
+      final y = horizonY + depth * k * k;
+      canvas.drawLine(Offset(0, y), Offset(w, y), _floorGrid);
+    }
+    final vanishX = w * 0.5;
+    for (var i = -_floorLines ~/ 2; i <= _floorLines ~/ 2; i++) {
+      final bottomX = vanishX + i * w * 0.14;
+      canvas.drawLine(
+        Offset(vanishX + i * w * 0.012, horizonY),
+        Offset(bottomX, floorScreen),
+        _floorGrid,
+      );
+    }
 
     final speed01 =
         ((game.run.speed - GameTuning.startSpeed) /
@@ -190,6 +271,13 @@ class Background extends Component with HasGameReference<CurveShotGame> {
         if (x + bw < 0 || x > _size.width) continue;
         final bh = hs[i] * zoom;
         canvas.drawRect(Rect.fromLTWH(x, baseY - bh, bw, bh), paint);
+        if (windows) {
+          canvas.drawLine(
+            Offset(x, baseY - bh),
+            Offset(x + bw, baseY - bh),
+            _roof,
+          );
+        }
         if (!windows) continue;
         for (
           var wy = baseY - bh + 10 * zoom;
