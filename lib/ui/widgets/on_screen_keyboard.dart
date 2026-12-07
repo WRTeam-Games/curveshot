@@ -94,14 +94,17 @@ class _Key extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = color ?? Palette.cyan;
+    final shape = BeveledRectangleBorder(
+      borderRadius: BorderRadius.circular(8),
+      side: BorderSide(color: c.withValues(alpha: 0.85), width: 1.5),
+    );
     return Material(
       color: c.withValues(alpha: 0.1),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: c.withValues(alpha: 0.8), width: 1.5),
-      ),
+      shape: shape,
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        customBorder: shape,
+        splashColor: c.withValues(alpha: 0.35),
+        highlightColor: c.withValues(alpha: 0.2),
         // Keys are activated by touch or mouse only; the physical keyboard
         // types directly, so keep them out of focus traversal.
         canRequestFocus: false,

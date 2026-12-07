@@ -37,6 +37,11 @@ class PauseOverlay extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                Image.asset(
+                  'assets/branding/logo_foreground.png',
+                  height: 90,
+                  excludeFromSemantics: true,
+                ),
                 Text(
                   'PAUSED',
                   style: TextStyle(

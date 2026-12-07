@@ -212,7 +212,8 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
             style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.w900,
-              color: color,
+              color: Palette.hot(color, 0.2),
+              shadows: neonShadows(color, strength: 0.35),
             ),
           ),
           Text(
@@ -259,21 +260,36 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
           ),
           _stats(),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'ENTER YOUR NAME',
-            style: TextStyle(fontSize: 20, color: Palette.cyan),
+            style: TextStyle(
+              fontSize: 20,
+              letterSpacing: 3,
+              fontWeight: FontWeight.w800,
+              color: Palette.cyan,
+              shadows: neonShadows(Palette.cyan, strength: 0.4),
+            ),
           ),
           const SizedBox(height: 8),
           Container(
             width: 520,
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: _error == null ? Palette.cyan : Palette.danger,
-                width: 2,
-              ),
+            decoration: ShapeDecoration(
               color: Palette.navy,
+              shape: BeveledRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(
+                  color: _error == null ? Palette.cyan : Palette.danger,
+                  width: 2,
+                ),
+              ),
+              shadows: [
+                BoxShadow(
+                  color: (_error == null ? Palette.cyan : Palette.danger)
+                      .withValues(alpha: 0.35),
+                  blurRadius: 22,
+                ),
+              ],
             ),
             child: Text(
               _name.isEmpty ? '_' : '${_name}_',

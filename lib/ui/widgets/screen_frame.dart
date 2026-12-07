@@ -103,9 +103,13 @@ class _Header extends StatelessWidget {
                   icon: const Icon(Icons.arrow_back_rounded, size: 26),
                   label: const Text('BACK'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Palette.white,
+                    foregroundColor: Palette.cyan,
+                    shape: BeveledRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                     side: BorderSide(
-                      color: Palette.white.withValues(alpha: 0.4),
+                      color: Palette.cyan.withValues(alpha: 0.7),
+                      width: 1.5,
                     ),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
@@ -211,12 +215,22 @@ class NeonPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: Palette.ground.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: accent.withValues(alpha: 0.55), width: 1.5),
-        boxShadow: [
-          BoxShadow(color: accent.withValues(alpha: 0.12), blurRadius: 24),
+      decoration: ShapeDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color.lerp(Palette.ground, accent, 0.06)!.withValues(alpha: 0.92),
+            Palette.ground.withValues(alpha: 0.88),
+          ],
+        ),
+        // Cut corners, like the buttons.
+        shape: BeveledRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: accent.withValues(alpha: 0.7), width: 1.5),
+        ),
+        shadows: [
+          BoxShadow(color: accent.withValues(alpha: 0.18), blurRadius: 26),
         ],
       ),
       padding: padding,
@@ -251,22 +265,49 @@ class NeonPanel extends StatelessWidget {
   }
 }
 
-/// A faint perspective-free grid behind menu screens, like the game's sky.
+/// A still synthwave backdrop behind menu screens, matching the game: a
+/// faint sky grid, a pink glow along the horizon and a perspective grid
+/// floor fading toward it.
 class _GridPainter extends CustomPainter {
   const new();
 
-  static final Paint _paint = Paint()
-    ..color = const Color(0xFF1A0F3A).withValues(alpha: 0.35)
+  static final Paint _sky = Paint()
+    ..color = const Color(0xFF14204A).withValues(alpha: 0.3)
     ..strokeWidth = 1;
+  static final Paint _floor = Paint()
+    ..color = Palette.magenta.withValues(alpha: 0.22)
+    ..strokeWidth = 1.2;
+  static final Paint _glow = Paint()
+    ..color = Palette.magenta.withValues(alpha: 0.28)
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 30);
 
   @override
   void paint(Canvas canvas, Size size) {
+    final horizon = size.height * 0.7;
     const step = 64.0;
     for (var x = 0.0; x < size.width; x += step) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), _paint);
+      canvas.drawLine(Offset(x, 0), Offset(x, horizon), _sky);
     }
-    for (var y = 0.0; y < size.height; y += step) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), _paint);
+    for (var y = step / 2; y < horizon; y += step) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), _sky);
+    }
+    canvas.drawRect(
+      Rect.fromLTRB(0, horizon - 14, size.width, horizon + 14),
+      _glow,
+    );
+    final depth = size.height - horizon;
+    for (var i = 1; i <= 9; i++) {
+      final k = i / 9;
+      final y = horizon + depth * k * k;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), _floor);
+    }
+    final cx = size.width / 2;
+    for (var i = -12; i <= 12; i++) {
+      canvas.drawLine(
+        Offset(cx + i * size.width * 0.012, horizon),
+        Offset(cx + i * size.width * 0.12, size.height),
+        _floor,
+      );
     }
   }
 

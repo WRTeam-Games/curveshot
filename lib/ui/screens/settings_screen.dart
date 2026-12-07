@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// What players can change: music and effects volume, reduce motion,
-/// vibration and the tutorial.
+/// vibration, the bullet colour and the tutorial.
 ///
 /// Technical options (graphics quality, the fps overlay) live in the hidden
 /// staff menu instead, so players only see what matters to them. On wide
@@ -81,6 +81,22 @@ class SettingsScreen extends ConsumerWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          SettingRow(
+            label: 'Bullet',
+            hint: Palette.bulletColorNames[s.bulletColor],
+            control: Wrap(
+              spacing: 6,
+              children: [
+                for (var i = 0; i < Palette.bulletColors.length; i++)
+                  _ColorDot(
+                    color: Palette.bulletColors[i],
+                    name: Palette.bulletColorNames[i],
+                    selected: i == s.bulletColor,
+                    onTap: () => set((s) => s.copyWith(bulletColor: i)),
+                  ),
+              ],
+            ),
+          ),
           SettingRow(
             label: 'Reduce motion',
             hint: 'Less shake and flashing',
@@ -220,6 +236,56 @@ class _ControlsGuide extends StatelessWidget {
           item(Icons.pause_rounded, 'PAUSE', 'Esc · P · Pad Start'),
           item(Icons.menu_rounded, 'MENUS', 'Tab / arrows + Enter · Gamepad'),
         ],
+      ),
+    );
+  }
+}
+
+/// One bullet colour choice: a glowing dot, ringed when selected.
+class _ColorDot extends StatelessWidget {
+  const new({
+    required this.color,
+    required this.name,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Color color;
+  final String name;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '$name bullet',
+      child: InkResponse(
+        onTap: onTap,
+        radius: 22,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          width: 30,
+          height: 30,
+          margin: const EdgeInsets.all(2),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: color.withValues(alpha: selected ? 1 : 0.55),
+            border: Border.all(
+              color: selected ? Palette.white : Colors.transparent,
+              width: 2.5,
+            ),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: color.withValues(alpha: 0.8),
+                      blurRadius: 14,
+                    ),
+                  ]
+                : null,
+          ),
+        ),
       ),
     );
   }

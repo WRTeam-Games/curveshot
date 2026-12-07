@@ -80,7 +80,7 @@ Tagging a commit `v*` runs the release workflow, which builds Android, Web, Wind
   - **Clear all:** delete every run on this device (asks first).
   - **Graphics:** switch between High and Low (use Low on slow machines).
   - **FPS:** show or hide the debug FPS overlay.
-- **Settings** (for players): music and effects volume, reduce motion, vibration, and replaying the tutorial.
+- **Settings** (for players): music and effects volume, bullet colour, reduce motion, vibration, and replaying the tutorial.
 - Names go through a simple profanity filter. The game pauses on its own if the window loses focus.
 
 ## How the level is generated
@@ -89,7 +89,7 @@ The level builds itself in chunks about 1.5 screens wide, from a seed (the same 
 
 Two tests check this: one generates 10,000 chunks and verifies that no obstacle ever comes near the safe path, and another replays the safe path's taps through a real run for six minutes without a single obstacle hit or good guy hit.
 
-Everything in the level is drawn from one material: dark steel panels with a cool rim light. Obstacles grow out of the floor and ceiling in that same steel, and only the parts that hurt (spike tips, saw and cog teeth, crusher heads) glow hot.
+Everything in the level is drawn from one material: dark steel panels with an electric-blue neon rim, in front of a synthwave sky with a striped sun, a skyline and a grid floor. Obstacles grow out of the floor and ceiling in that same steel, and everything that hurts glows hot pink and pulses together, like a warning light. Characters and targets are drawn in code as neon tubes: a blurred halo, a bloom and a white-hot core.
 
 ## Project layout
 
@@ -102,7 +102,7 @@ lib/
   services/   audio (flutter_soloud) and haptics
   ui/         screens, overlays and widgets
 tool/sound/   the script that synthesizes every sound and the music
-tool/branding/ the script that makes the link-preview image and favicons
+tool/branding/ the script that cuts out the emblem and makes the link-preview image and favicons
 test/         unit, game and widget tests
 ```
 
