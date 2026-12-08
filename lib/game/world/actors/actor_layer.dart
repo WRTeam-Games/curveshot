@@ -53,6 +53,24 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
     ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14);
   final Path _glyph = Path();
 
+  /// A star crack as line segments in unit space: x 0..1 across the
+  /// pane, y -1..1 around the crack's centre.
+  static const List<double> _crack = [
+    0.45, 0, 0, -0.55, //
+    0.45, 0, 1, -0.35,
+    0.45, 0, 0.1, 0.5,
+    0.1, 0.5, 0, 0.62,
+    0.45, 0, 0.85, 0.7,
+    0.45, 0, 0.55, -0.9,
+    0.2, -0.27, 0.62, -0.42,
+    0.27, 0.25, 0.68, 0.38,
+  ];
+  final Paint _crackPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.8
+    ..strokeCap = StrokeCap.round
+    ..color = const Color(0xE6FFFFFF);
+
   // Character sprites (drawn art). When one fails to load, the hand-drawn
   // neon version is used instead.
   final Images _images = Images(prefix: 'assets/');
@@ -120,7 +138,6 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
       for (final (kind, file) in const [
         (ActorKind.crate, 'crate'),
         (ActorKind.barrel, 'barrel'),
-        (ActorKind.glass, 'glass'),
         (ActorKind.bottles, 'bottles'),
       ]) {
         final img = await _images.load('props/$file.png');
@@ -463,25 +480,39 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
 
   /// A see-through pane with two white glints, so it reads as a breakable
   /// prop and never as a pink wall.
+  /// A thin, see-through glass pane that already has a star crack in it,
+  /// so it reads as "breakable" at a glance: a faint cyan tint, a thin
+  /// neon edge, white glints, and crack lines spreading from one point.
   void _glass(Canvas canvas, Actor a) {
-    if (_drawProp(canvas, a)) return;
     final r = Rect.fromLTWH(a.x, a.y, a.w, a.h);
-    _fill.color = Palette.cyan.withValues(alpha: 0.12);
-    _thin.color = Palette.white.withValues(alpha: 0.75);
+    final shimmer = 0.5 + 0.5 * math.sin(game.run.time * 3 + a.phase);
+    _fill.color = Palette.cyan.withValues(alpha: 0.16 + 0.06 * shimmer);
+    canvas.drawRect(r, _fill);
+    // Glints: two diagonal streaks near the top.
+    _thin.color = Palette.white.withValues(alpha: 0.55 + 0.25 * shimmer);
     canvas
-      ..drawRect(r, _fill)
       ..drawLine(
-        Offset(a.x + 4, a.y + a.h * 0.18),
-        Offset(a.x + a.w - 4, a.y + a.h * 0.3),
+        Offset(a.x + 3, a.y + a.h * 0.12),
+        Offset(a.x + a.w - 3, a.y + a.h * 0.2),
         _thin,
       )
       ..drawLine(
-        Offset(a.x + 4, a.y + a.h * 0.36),
-        Offset(a.x + a.w - 6, a.y + a.h * 0.44),
+        Offset(a.x + 3, a.y + a.h * 0.22),
+        Offset(a.x + a.w - 5, a.y + a.h * 0.27),
         _thin,
       );
+    // A star crack below the middle of the pane.
+    final cy = a.y + a.h * 0.58;
+    final sy = a.h * 0.42;
+    for (var k = 0; k < _crack.length; k += 4) {
+      canvas.drawLine(
+        Offset(a.x + _crack[k] * a.w, cy + _crack[k + 1] * sy),
+        Offset(a.x + _crack[k + 2] * a.w, cy + _crack[k + 3] * sy),
+        _crackPaint,
+      );
+    }
     _thinPen
-      ..color(Palette.cyan, glow: 0.6)
+      ..color(Palette.cyan, glow: 0.8)
       ..rect(canvas, r);
   }
 
