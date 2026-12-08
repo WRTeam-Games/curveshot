@@ -4,7 +4,7 @@
 
 CurveShot is a one-button arcade mini game made for people walking up to a Cloud9 booth at an event. You are a neon bullet flying through an endless corridor. Tap to flip gravity: the bullet keeps its speed and curves smoothly up or down, riding the floor or the ceiling. Shoot through the red-orange robot bad guys and gold targets for points, spare the white good guys with halos, and dodge spikes, walls, cogs, saws and moving pillars (everything that hurts glows hot pink). Anyone understands the control in seconds, every run ends with your name on a leaderboard stored on the device, and the title screen plays itself to pull the next player in.
 
-**Play in the browser:** https://wrteam-games.github.io/curveshot/ (published by the Pages workflow on every push to `main`)
+**Play in the browser:** https://curveshot.games.wrteam.in/ (published by the Pages workflow on every push to `main`)
 
 **Main platform:** the web build above. For an offline booth machine, build for Windows or macOS (see Build below).
 

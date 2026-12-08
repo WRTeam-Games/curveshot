@@ -26,7 +26,7 @@ jobs:
           flutter-version: 3.47.7
           cache: true
       - run: flutter pub get
-      - run: flutter build web --wasm --release --base-href /curveshot/
+      - run: flutter build web --wasm --release --base-href /
       # Stop GitHub Pages from running Jekyll over the build.
       - run: touch build/web/.nojekyll
       - uses: actions/configure-pages@v5
