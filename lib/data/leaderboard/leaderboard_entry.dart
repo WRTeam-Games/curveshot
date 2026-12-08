@@ -17,6 +17,7 @@ class LeaderboardEntry {
     required this.seed,
     required this.playedAt,
     required this.appVersion,
+    this.bulletColor = 0,
   });
 
   /// Reads an entry from JSON. Throws [FormatException] when a field is
@@ -40,6 +41,8 @@ class LeaderboardEntry {
       seed: need<int>('seed'),
       playedAt: DateTime.parse(need<String>('playedAt')),
       appVersion: need<String>('appVersion'),
+      // Older entries were saved before bullet colours existed.
+      bulletColor: j['bulletColor'] is int ? j['bulletColor']! as int : 0,
     );
   }
 
@@ -76,6 +79,10 @@ class LeaderboardEntry {
   /// App version that recorded it.
   final String appVersion;
 
+  /// Index of the bullet colour the run was played with (see
+  /// `Palette.bulletColors`). 0 for runs saved before colours existed.
+  final int bulletColor;
+
   /// JSON form.
   Map<String, Object?> toJson() => {
     'id': id,
@@ -89,6 +96,7 @@ class LeaderboardEntry {
     'seed': seed,
     'playedAt': playedAt.toIso8601String(),
     'appVersion': appVersion,
+    'bulletColor': bulletColor,
   };
 
   /// True when played on the same calendar day as [now].

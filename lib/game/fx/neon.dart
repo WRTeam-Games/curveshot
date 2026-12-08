@@ -48,9 +48,9 @@ class NeonPen {
   set width(double value) {
     _width = value;
     _core.strokeWidth = value;
-    _bloom.strokeWidth = value * 2.6;
-    _halo.strokeWidth = value * 3.2;
-    final sigma = value * 1.6;
+    _bloom.strokeWidth = value * 2.2;
+    _halo.strokeWidth = value * 2.6;
+    final sigma = value * 1.2;
     if (sigma != _sigma) {
       _sigma = sigma;
       _halo.maskFilter = MaskFilter.blur(BlurStyle.normal, sigma);
@@ -71,8 +71,8 @@ class NeonPen {
     }
     if (colorChanged || glowChanged) {
       _glow = glow;
-      _haloColor = c.withValues(alpha: (0.55 * glow).clamp(0, 1));
-      _bloomColor = c.withValues(alpha: (0.30 * glow).clamp(0, 1));
+      _haloColor = c.withValues(alpha: (0.3 * glow).clamp(0, 1));
+      _bloomColor = c.withValues(alpha: (0.18 * glow).clamp(0, 1));
       _halo.color = _haloColor;
       _bloom.color = _bloomColor;
       _core.color = _coreColor;

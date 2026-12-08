@@ -1,3 +1,4 @@
+import 'package:curveshot/app/palette.dart';
 import 'package:curveshot/data/leaderboard/leaderboard_entry.dart';
 import 'package:curveshot/data/leaderboard/leaderboard_repository.dart';
 import 'package:curveshot/data/leaderboard/prefs_leaderboard_repository.dart';
@@ -60,7 +61,7 @@ String leaderboardCsv(List<LeaderboardEntry> entries) {
 
   final b = StringBuffer(
     'rank,name,score,distance_m,bad_kills,good_hits,props,best_combo,'
-    'played_at,seed,app_version\n',
+    'played_at,seed,app_version,bullet\n',
   );
   for (var i = 0; i < entries.length; i++) {
     final e = entries[i];
@@ -77,6 +78,10 @@ String leaderboardCsv(List<LeaderboardEntry> entries) {
         e.playedAt.toIso8601String(),
         e.seed,
         e.appVersion,
+        Palette.bulletColorNames[e.bulletColor.clamp(
+          0,
+          Palette.bulletColorNames.length - 1,
+        )],
       ].map(cell).join(','),
     );
   }

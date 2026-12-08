@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:curveshot/app/palette.dart';
 import 'package:curveshot/app/theme.dart';
 import 'package:curveshot/core/tuning.dart';
+import 'package:curveshot/ui/widgets/bullet_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -25,7 +26,7 @@ class BulletPickOverlay extends StatefulWidget {
 }
 
 class _BulletPickOverlayState extends State<BulletPickOverlay>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late int _index = widget.initial.clamp(0, Palette.bulletColors.length - 1);
   late final AnimationController _clock = AnimationController(
     vsync: this,
@@ -33,6 +34,10 @@ class _BulletPickOverlayState extends State<BulletPickOverlay>
       milliseconds: (GameTuning.bulletPickSeconds * 1000) ~/ 1,
     ),
   );
+  late final AnimationController _flight = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  )..repeat();
   final FocusNode _focus = FocusNode();
   bool _done = false;
 
@@ -48,6 +53,7 @@ class _BulletPickOverlayState extends State<BulletPickOverlay>
   @override
   void dispose() {
     _clock.dispose();
+    _flight.dispose();
     _focus.dispose();
     super.dispose();
   }
@@ -86,12 +92,13 @@ class _BulletPickOverlayState extends State<BulletPickOverlay>
   @override
   Widget build(BuildContext context) {
     final color = Palette.bulletColors[_index];
+    final tail = color == Palette.magenta ? Palette.cyan : Palette.magenta;
     return Focus(
       focusNode: _focus,
       autofocus: true,
       onKeyEvent: _onKey,
       child: ColoredBox(
-        color: Palette.night.withValues(alpha: 0.82),
+        color: Palette.night.withValues(alpha: 0.86),
         child: Center(
           child: FittedBox(
             fit: BoxFit.scaleDown,
@@ -100,17 +107,61 @@ class _BulletPickOverlayState extends State<BulletPickOverlay>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  const Text(
                     'PICK YOUR BULLET',
                     style: TextStyle(
-                      fontSize: 40,
+                      fontSize: 34,
                       fontWeight: FontWeight.w900,
-                      letterSpacing: 3,
+                      letterSpacing: 6,
                       color: Palette.white,
-                      shadows: neonShadows(color),
                     ),
                   ),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 14),
+                  // Big live preview: the chosen bullet curving along its
+                  // trail, the way it will fly. Tapping it launches.
+                  GestureDetector(
+                    onTap: () => _pick(_index),
+                    child: Container(
+                      width: 620,
+                      height: 170,
+                      decoration: ShapeDecoration(
+                        color: Palette.navy.withValues(alpha: 0.7),
+                        shape: BeveledRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: BorderSide(
+                            color: color.withValues(alpha: 0.45),
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                      child: AnimatedBuilder(
+                        animation: _flight,
+                        builder: (context, _) => CustomPaint(
+                          painter: _FlightPainter(
+                            color: color,
+                            tail: tail,
+                            t: _flight.value,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    child: Text(
+                      Palette.bulletColorNames[_index].toUpperCase(),
+                      key: ValueKey(_index),
+                      style: TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 8,
+                        color: Palette.hot(color, 0.25),
+                        shadows: neonShadows(color, strength: 0.4),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -126,39 +177,40 @@ class _BulletPickOverlayState extends State<BulletPickOverlay>
                         ),
                     ],
                   ),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 22),
                   AnimatedBuilder(
                     animation: _clock,
                     builder: (context, _) {
                       final left =
                           (GameTuning.bulletPickSeconds * (1 - _clock.value))
                               .ceil();
-                      return Text(
-                        'TAP ONE TO LAUNCH  ·  AUTO IN $left',
-                        style: TextStyle(
-                          fontSize: 18,
-                          letterSpacing: 2,
-                          fontWeight: FontWeight.w700,
-                          color: Palette.white.withValues(alpha: 0.8),
-                        ),
+                      return Column(
+                        children: [
+                          Text(
+                            'TAP A COLOUR TO LAUNCH  ·  AUTO IN $left',
+                            style: TextStyle(
+                              fontSize: 16,
+                              letterSpacing: 2,
+                              fontWeight: FontWeight.w700,
+                              color: Palette.white.withValues(alpha: 0.75),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            width: 360,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(3),
+                              child: LinearProgressIndicator(
+                                value: 1 - _clock.value,
+                                minHeight: 4,
+                                color: color,
+                                backgroundColor: Palette.steel,
+                              ),
+                            ),
+                          ),
+                        ],
                       );
                     },
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: 320,
-                    child: AnimatedBuilder(
-                      animation: _clock,
-                      builder: (context, _) => ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: 1 - _clock.value,
-                          minHeight: 5,
-                          color: color,
-                          backgroundColor: Palette.steel,
-                        ),
-                      ),
-                    ),
                   ),
                 ],
               ),
@@ -197,45 +249,53 @@ class _Swatch extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            margin: const EdgeInsets.symmetric(horizontal: 8),
-            width: 130,
-            padding: const EdgeInsets.symmetric(vertical: 18),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: selected ? 0.16 : 0.04),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: color.withValues(alpha: selected ? 1 : 0.35),
-                width: selected ? 2.5 : 1.5,
-              ),
-              boxShadow: selected
-                  ? [
-                      BoxShadow(
-                        color: color.withValues(alpha: 0.55),
-                        blurRadius: 28,
-                      ),
-                    ]
-                  : null,
-            ),
+          child: SizedBox(
+            width: 104,
             child: Column(
               children: [
                 AnimatedScale(
-                  scale: selected ? 1.15 : 0.9,
+                  scale: selected ? 1.12 : 0.92,
                   duration: const Duration(milliseconds: 160),
-                  child: CustomPaint(
-                    size: const Size(96, 40),
-                    painter: _BulletIcon(color),
+                  curve: Curves.easeOutBack,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    width: 76,
+                    height: 76,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          color.withValues(alpha: selected ? 0.32 : 0.12),
+                          Palette.night.withValues(alpha: 0.9),
+                        ],
+                      ),
+                      border: Border.all(
+                        color: selected
+                            ? Palette.hot(color, 0.3)
+                            : color.withValues(alpha: 0.4),
+                        width: selected ? 3 : 1.5,
+                      ),
+                      boxShadow: selected
+                          ? [
+                              BoxShadow(
+                                color: color.withValues(alpha: 0.35),
+                                blurRadius: 16,
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: BulletIcon(color: color, width: 50, trail: false),
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 Text(
                   name.toUpperCase(),
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: 14,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 2,
-                    color: selected ? Palette.white : Palette.muted,
+                    color: selected ? Palette.hot(color, 0.3) : Palette.muted,
                   ),
                 ),
               ],
@@ -247,74 +307,63 @@ class _Swatch extends StatelessWidget {
   }
 }
 
-/// A small neon bullet with a short trail, pointing right.
-class _BulletIcon extends CustomPainter {
-  new(this.color);
+/// The preview: a dotted lane, and the bullet riding a gentle S-curve
+/// left to right on a loop, with a ribbon trail fading from [tail] into
+/// [color] like the real one.
+class _FlightPainter extends CustomPainter {
+  new({required this.color, required this.tail, required this.t});
 
   final Color color;
+  final Color tail;
+  final double t;
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cy = size.height / 2;
-    final trail = Paint()
-      ..shader = LinearGradient(
-        colors: [color.withValues(alpha: 0), color.withValues(alpha: 0.8)],
-      ).createShader(Rect.fromLTWH(0, cy - 3, size.width * 0.5, 6));
-    canvas.drawRRect(
-      RRect.fromLTRBR(
-        0,
-        cy - 2.5,
-        size.width * 0.5,
-        cy + 2.5,
-        const Radius.circular(3),
-      ),
-      trail,
-    );
-    final body = Path()
-      ..moveTo(size.width * 0.45, cy - 8)
-      ..lineTo(size.width * 0.7, cy - 8)
-      ..cubicTo(
-        size.width * 0.82,
-        cy - 8,
-        size.width * 0.92,
-        cy - 2,
-        size.width,
-        cy,
-      )
-      ..cubicTo(
-        size.width * 0.92,
-        cy + 2,
-        size.width * 0.82,
-        cy + 8,
-        size.width * 0.7,
-        cy + 8,
-      )
-      ..lineTo(size.width * 0.45, cy + 8)
-      ..close();
-    canvas
-      ..drawPath(
-        body,
-        Paint()
-          ..color = color.withValues(alpha: 0.7)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
-      )
-      ..drawPath(body, Paint()..color = Palette.night)
-      ..drawPath(
-        body,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.5
-          ..color = Palette.hot(color, 0.45),
-      )
-      ..drawLine(
-        Offset(size.width * 0.5, cy - math.min(4, size.height)),
-        Offset(size.width * 0.88, cy - 1),
-        Paint()
-          ..strokeWidth = 1.5
-          ..color = Palette.white.withValues(alpha: 0.7),
-      );
+  Offset _at(Size s, double u) {
+    final x = s.width * (-0.1 + 1.2 * u);
+    final y = s.height * (0.5 + 0.28 * math.sin(u * math.pi * 2.2));
+    return Offset(x, y);
   }
 
   @override
-  bool shouldRepaint(_BulletIcon old) => old.color != color;
+  void paint(Canvas canvas, Size size) {
+    canvas.clipRect(Offset.zero & size);
+    final lane = Paint()
+      ..color = Palette.blue.withValues(alpha: 0.12)
+      ..strokeWidth = 1;
+    for (var y = 20.0; y < size.height; y += 26) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), lane);
+    }
+    // Trail: short segments from 0.32 of the loop behind the bullet.
+    const steps = 28;
+    final head = t;
+    for (var i = 0; i < steps; i++) {
+      final a = head - 0.32 * (1 - i / steps);
+      final b = head - 0.32 * (1 - (i + 1) / steps);
+      if (b <= 0) continue;
+      final k = i / steps;
+      final paint = Paint()
+        ..color = Color.lerp(tail, color, k)!.withValues(alpha: 0.15 + 0.7 * k)
+        ..strokeWidth = 2 + 7 * k
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(_at(size, math.max(0, a)), _at(size, b), paint);
+    }
+    // The bullet, turned to follow the curve.
+    final p = _at(size, head);
+    final q = _at(size, head + 0.002);
+    final angle = math.atan2(q.dy - p.dy, q.dx - p.dx);
+    const w = 96.0;
+    canvas
+      ..save()
+      ..translate(p.dx, p.dy)
+      ..rotate(angle)
+      ..translate(-w * 0.95, -w / 4.8);
+    BulletIconPainter(
+      color,
+      trail: false,
+    ).paint(canvas, const Size(w, w / 2.4));
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_FlightPainter old) =>
+      old.t != t || old.color != color || old.tail != tail;
 }

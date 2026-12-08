@@ -89,12 +89,12 @@ class Bullet extends Component with HasGameReference<CurveShotGame> {
       const [0, 0.5, 1],
     );
     _glow.shader = Gradient.radial(const Offset(6, 0), 40, [
-      c.withValues(alpha: 0.38),
+      c.withValues(alpha: 0.22),
       c.withValues(alpha: 0),
     ]);
     _ring.color = c;
-    _halo.color = c.withValues(alpha: 0.85);
-    _bloom.color = c.withValues(alpha: 0.5);
+    _halo.color = c.withValues(alpha: 0.5);
+    _bloom.color = c.withValues(alpha: 0.32);
     _outline.color = Palette.hot(c, 0.7);
   }
 

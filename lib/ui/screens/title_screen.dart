@@ -232,8 +232,8 @@ class _TitleScreenState extends ConsumerState<TitleScreen> {
         border: Border.all(color: Palette.gold, width: 2),
         boxShadow: [
           BoxShadow(
-            color: Palette.gold.withValues(alpha: 0.25),
-            blurRadius: 24,
+            color: Palette.gold.withValues(alpha: 0.12),
+            blurRadius: 16,
           ),
         ],
       ),

@@ -21,14 +21,21 @@ class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
     : _wallGlowColors = List.generate(
         _pulseLevels,
         (step) => Palette.hazard.withValues(
-          alpha: 0.32 + 0.3 * step / (_pulseLevels - 1),
+          alpha: 0.2 + 0.2 * step / (_pulseLevels - 1),
         ),
         growable: false,
       ),
       _hotGlowColors = List.generate(
         _pulseLevels,
         (step) => Palette.hazard.withValues(
-          alpha: 0.4 + 0.35 * step / (_pulseLevels - 1),
+          alpha: 0.25 + 0.25 * step / (_pulseLevels - 1),
+        ),
+        growable: false,
+      ),
+      _faceColors = List.generate(
+        _pulseLevels,
+        (step) => Palette.hazard.withValues(
+          alpha: 0.42 + 0.2 * step / (_pulseLevels - 1),
         ),
         growable: false,
       ),
@@ -50,6 +57,7 @@ class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
   final List<Color> _wallGlowColors;
   final List<Color> _hotGlowColors;
   final List<Color> _wallRimColors;
+  final List<Color> _faceColors;
   int _lastPulseStep = -1;
 
   final Path _cog = Path();
@@ -59,9 +67,9 @@ class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
 
   final Paint _fill = Paint()..color = Palette.ground;
   final Paint _face = Paint()..color = Palette.steel;
-  final Paint _seam = Paint()
-    ..color = const Color(0xFF1C1838)
-    ..strokeWidth = 1.5;
+
+  /// The solid, pulsing pink body of everything that hurts.
+  final Paint _hazardFace = Paint()..color = Palette.hazard;
   final Paint _rim = Paint()
     ..style = PaintingStyle.stroke
     ..strokeWidth = 2
@@ -81,12 +89,13 @@ class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
     ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5)
     ..color = Palette.hazard.withValues(alpha: 0.5);
   final Paint _hotFill = Paint()..color = Palette.hazard;
+  // Dark warning stripes across the pink body.
   final Paint _stripe = Paint()
-    ..strokeWidth = 7
-    ..color = Palette.hazard.withValues(alpha: 0.2);
+    ..strokeWidth = 8
+    ..color = Palette.night.withValues(alpha: 0.4);
   final Paint _wallRim = Paint()
     ..style = PaintingStyle.stroke
-    ..strokeWidth = 2.4
+    ..strokeWidth = 3.2
     ..strokeJoin = StrokeJoin.round
     ..color = Palette.hazard;
   final Paint _wallGlow = Paint()
@@ -155,6 +164,7 @@ class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
       _wallGlow.color = _wallGlowColors[pulseStep];
       _hotGlow.color = _hotGlowColors[pulseStep];
       _wallRim.color = _wallRimColors[pulseStep];
+      _hazardFace.color = _faceColors[pulseStep];
     }
 
     for (final chunk in run.level.chunks) {
@@ -206,11 +216,11 @@ class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
     }
   }
 
-  /// A solid piece grown out of the floor or ceiling: the band's dark
-  /// steel, but marked as a hazard so it never reads like a breakable prop.
-  /// Red warning stripes run across its face, its exposed edges glow hazard
-  /// red instead of the corridor's cyan, and its free end carries a hot,
-  /// gently pulsing cap.
+  /// A solid piece grown out of the floor or ceiling. Everything that
+  /// hurts has a solid, pulsing hot-pink body with dark warning stripes and
+  /// a bright pink rim, so it reads as "danger" at a glance and never like
+  /// the hollow outlines of characters and props. Its free end carries a
+  /// hot cap.
   void _drawStructure(
     Canvas canvas,
     double x,
@@ -228,7 +238,7 @@ class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
     // Diagonal warning stripes across the visible face.
     canvas
       ..drawRect(Rect.fromLTRB(x, top, x + w, bottom), _fill)
-      ..drawRect(Rect.fromLTRB(x + 5, top, x + w - 5, bottom), _face)
+      ..drawRect(Rect.fromLTRB(x + 3, y, x + w - 3, y + h), _hazardFace)
       ..save()
       ..clipRect(Rect.fromLTRB(x + 5, y, x + w - 5, y + h));
     const step = 26.0;
@@ -237,9 +247,6 @@ class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
       canvas.drawLine(Offset(x, sy + w), Offset(x + w, sy), _stripe);
     }
     canvas.restore();
-    for (var sy = y + 40; sy < y + h - 10; sy += 56) {
-      canvas.drawLine(Offset(x + 5, sy), Offset(x + w - 5, sy), _seam);
-    }
 
     // Exposed outline: both sides, plus the free end.
     final path = _outline
@@ -306,7 +313,7 @@ class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
     final top = math.min(base, tip);
     final bottom = math.max(base, tip);
     canvas
-      ..drawPath(_spikes, _face)
+      ..drawPath(_spikes, _hazardFace)
       ..save()
       ..clipPath(_spikes);
     const step = 26.0;
@@ -366,7 +373,7 @@ class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
       ..translate(x, y)
       ..rotate(angle)
       ..scale(r)
-      ..drawPath(teeth, _fill);
+      ..drawPath(teeth, _hazardFace);
     if (hq) canvas.drawPath(teeth, _hotGlow);
     canvas
       ..drawPath(teeth, _hot)

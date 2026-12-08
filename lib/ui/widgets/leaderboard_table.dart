@@ -2,6 +2,7 @@ import 'package:curveshot/app/palette.dart';
 import 'package:curveshot/app/theme.dart';
 import 'package:curveshot/core/number_format.dart';
 import 'package:curveshot/data/leaderboard/leaderboard_entry.dart';
+import 'package:curveshot/ui/widgets/bullet_icon.dart';
 import 'package:flutter/material.dart';
 
 /// Which leaderboard view to show.
@@ -225,6 +226,14 @@ class _Row extends StatelessWidget {
             width: compact ? 44 : _rankWidth,
             child: Align(alignment: Alignment.centerLeft, child: rankCell),
           ),
+          // The bullet colour this run was played with.
+          Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: Semantics(
+              label: '${_colorName(entry.bulletColor)} bullet',
+              child: BulletIcon.forIndex(entry.bulletColor, width: size * 1.9),
+            ),
+          ),
           Expanded(
             child: Text(
               entry.name,
@@ -277,3 +286,9 @@ class _Row extends StatelessWidget {
     );
   }
 }
+
+String _colorName(int index) =>
+    Palette.bulletColorNames[index.clamp(
+      0,
+      Palette.bulletColorNames.length - 1,
+    )];

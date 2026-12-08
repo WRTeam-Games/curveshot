@@ -5,6 +5,7 @@ import 'package:curveshot/app/theme.dart';
 import 'package:curveshot/core/number_format.dart';
 import 'package:curveshot/data/leaderboard/leaderboard_entry.dart';
 import 'package:curveshot/data/leaderboard/leaderboard_notifier.dart';
+import 'package:curveshot/ui/widgets/bullet_icon.dart';
 import 'package:curveshot/ui/widgets/leaderboard_table.dart';
 import 'package:curveshot/ui/widgets/screen_frame.dart';
 import 'package:flutter/material.dart';
@@ -153,7 +154,7 @@ class _PodiumCard extends StatelessWidget {
         ),
         boxShadow: e == null
             ? null
-            : [BoxShadow(color: color.withValues(alpha: 0.2), blurRadius: 20)],
+            : [BoxShadow(color: color.withValues(alpha: 0.12), blurRadius: 14)],
       ),
       child: Column(
         children: [
@@ -184,15 +185,26 @@ class _PodiumCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Text(
-            e?.name ?? '---',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: big ? 28 : 18,
-              fontWeight: FontWeight.w800,
-              color: e == null ? Palette.muted : Palette.white,
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (e != null) ...[
+                BulletIcon.forIndex(e.bulletColor, width: big ? 52 : 36),
+                const SizedBox(width: 8),
+              ],
+              Flexible(
+                child: Text(
+                  e?.name ?? '---',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: big ? 28 : 18,
+                    fontWeight: FontWeight.w800,
+                    color: e == null ? Palette.muted : Palette.white,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 4),
           FittedBox(

@@ -60,6 +60,8 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await _frames(tester);
     expect(board.entries.single.name, 'BA');
+    // The run remembers the bullet colour it was played with (Pink).
+    expect(board.entries.single.bulletColor, 1);
     expect(find.text('PLAY AGAIN'), findsOneWidget);
     expect(find.byType(FutureBuilder<void>), findsOneWidget);
 

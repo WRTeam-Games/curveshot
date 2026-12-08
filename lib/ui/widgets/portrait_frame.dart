@@ -85,7 +85,7 @@ class PortraitFrame extends StatelessWidget {
     child: DecoratedBox(
       decoration: BoxDecoration(
         color: Palette.hot(c, 0.4),
-        boxShadow: [BoxShadow(color: c.withValues(alpha: 0.8), blurRadius: 14)],
+        boxShadow: [BoxShadow(color: c.withValues(alpha: 0.5), blurRadius: 10)],
       ),
     ),
   );

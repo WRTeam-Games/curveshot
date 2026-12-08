@@ -24,6 +24,20 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
   static const Color _goodColor = Palette.friend;
 
   final NeonPen _pen = NeonPen(width: 3.4);
+  final NeonPen _boldPen = NeonPen(width: 4.4);
+  final NeonPen _reticlePen = NeonPen(width: 2);
+
+  /// Robots are solid: a red-orange body over the night, so they read as
+  /// bold shapes next to the hollow white civilians.
+  static final Color _robotBody = Color.alphaBlend(
+    _badColor.withValues(alpha: 0.72),
+    Palette.night,
+  );
+  final Paint _solid = Paint()..color = _robotBody;
+  final Paint _visor = Paint()..color = Palette.night;
+  final Paint _aura = Paint()
+    ..color = Palette.friend.withValues(alpha: 0.13)
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12);
   final NeonPen _thinPen = NeonPen(width: 2);
   final Paint _fill = Paint();
   final Paint _stroke = Paint()
@@ -48,6 +62,8 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
     final hq = game.highQuality;
     _pen.highQuality = hq;
     _thinPen.highQuality = hq;
+    _boldPen.highQuality = hq;
+    _reticlePen.highQuality = hq;
     for (final chunk in game.run.level.chunks) {
       if (chunk.endX < left || chunk.startX > right) continue;
       for (final a in chunk.actors) {
@@ -138,11 +154,11 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
       ..moveTo(6, headY + 10)
       ..lineTo(11, headY + 17);
 
-    _fill.color = Palette.night;
+    // Solid body and head, bold outline.
     canvas
-      ..drawPath(_body, _fill)
-      ..drawRect(Rect.fromLTRB(-11, headY - 6, 11, headY + 10), _fill);
-    _pen
+      ..drawPath(_body, _solid)
+      ..drawPath(_head, _solid);
+    _boldPen
       ..color(_badColor)
       ..path(canvas, _limbs)
       ..path(canvas, _body)
@@ -151,10 +167,32 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
     _thinPen
       ..color(_badColor)
       ..rect(canvas, Rect.fromLTRB(-34, shoulderY - 10, -20, shoulderY - 4));
-    // Visor slit across the front of the face: white-hot.
+    // Dark visor band with a white-hot slit, readable on the solid head.
+    canvas.drawRect(Rect.fromLTRB(-10, headY + 0.5, 5, headY + 5.5), _visor);
     _thinPen
       ..color(Palette.gold, glow: flicker * 1.4)
-      ..line(canvas, Offset(-9, headY + 3), Offset(3, headY + 3));
+      ..line(canvas, Offset(-8, headY + 3), Offset(3, headY + 3));
+    _reticle(canvas, 0, headY + 32, t + a.phase);
+    canvas.restore();
+  }
+
+  /// The "hit this" marker: a small gold crosshair that turns and bobs
+  /// above each robot, the same gold as the target boards, so everything
+  /// worth shooting carries gold.
+  void _reticle(Canvas canvas, double cx, double cy, double t) {
+    final y = cy + math.sin(t * 4) * 2;
+    final c = Offset(cx, y);
+    _reticlePen
+      ..color(Palette.target, glow: 0.45 + 0.15 * math.sin(t * 6))
+      ..circle(canvas, c, 8);
+    canvas
+      ..save()
+      ..translate(cx, y)
+      ..rotate(t * 1.6);
+    for (var i = 0; i < 4; i++) {
+      _reticlePen.line(canvas, const Offset(5, 0), const Offset(14, 0));
+      canvas.rotate(math.pi / 2);
+    }
     canvas.restore();
   }
 
@@ -167,6 +205,8 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
     const hipY = 32.0;
     final shoulderY = 56 + bob;
     final headY = 68 + bob;
+    // A calm white glow around the whole figure: "protected".
+    canvas.drawOval(Rect.fromLTRB(-24, -4, 24, headY + 26), _aura);
 
     // Soft rounded legs, torso and both arms raised.
     _limbs
@@ -206,11 +246,11 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
       ..drawCircle(Offset(-3.5, headY + 2.5), 1.4, _fill)
       ..drawCircle(Offset(3.5, headY + 2.5), 1.4, _fill);
     // Halo floating above the head.
-    _thinPen
-      ..color(Palette.gold, glow: 0.9)
+    _pen
+      ..color(Palette.friend, glow: 1.2)
       ..arc(
         canvas,
-        Rect.fromCenter(center: Offset(0, headY + 17), width: 22, height: 7),
+        Rect.fromCenter(center: Offset(0, headY + 19), width: 28, height: 9),
         0,
         math.pi * 2,
       );

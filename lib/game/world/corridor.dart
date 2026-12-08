@@ -22,19 +22,19 @@ class Corridor extends Component with HasGameReference<CurveShotGame> {
     ..strokeWidth = 1.5;
   final Paint _bolt = Paint()..color = const Color(0xFF26214A);
   final Paint _edgeGlow = Paint()
-    ..color = Palette.rim.withValues(alpha: 0.5)
-    ..strokeWidth = 10
+    ..color = Palette.rim.withValues(alpha: 0.28)
+    ..strokeWidth = 8
     ..blendMode = BlendMode.plus
     ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
   final Paint _edgeBloom = Paint()
-    ..color = Palette.rim.withValues(alpha: 0.35)
-    ..strokeWidth = 6
+    ..color = Palette.rim.withValues(alpha: 0.22)
+    ..strokeWidth = 5
     ..blendMode = BlendMode.plus;
   final Paint _edge = Paint()
     ..color = Palette.hot(Palette.rim, 0.55)
     ..strokeWidth = 2.2;
   final Paint _laneLine = Paint()
-    ..color = Palette.magenta.withValues(alpha: 0.35)
+    ..color = Palette.blue.withValues(alpha: 0.3)
     ..strokeWidth = 1.5
     ..blendMode = BlendMode.plus;
 

@@ -99,8 +99,8 @@ class _NeonButtonState extends State<NeonButton> {
                 shadows: _enabled
                     ? [
                         BoxShadow(
-                          color: color.withValues(alpha: lit ? 0.7 : 0.35),
-                          blurRadius: lit ? 28 : 16,
+                          color: color.withValues(alpha: lit ? 0.45 : 0.2),
+                          blurRadius: lit ? 18 : 10,
                         ),
                       ]
                     : null,

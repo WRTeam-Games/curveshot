@@ -238,7 +238,7 @@ class NeonPanel extends StatelessWidget {
           side: BorderSide(color: accent.withValues(alpha: 0.7), width: 1.5),
         ),
         shadows: [
-          BoxShadow(color: accent.withValues(alpha: 0.18), blurRadius: 26),
+          BoxShadow(color: accent.withValues(alpha: 0.1), blurRadius: 18),
         ],
       ),
       padding: padding,

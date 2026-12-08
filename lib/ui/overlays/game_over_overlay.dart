@@ -138,6 +138,7 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
       seed: run.seed,
       playedAt: DateTime.now(),
       appVersion: appVersion,
+      bulletColor: widget.game.settings.bulletColor,
     );
     final rank = await ref.read(leaderboardProvider.notifier).add(entry);
     final all = ref.read(leaderboardProvider).value ?? const [];
@@ -286,8 +287,8 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
               shadows: [
                 BoxShadow(
                   color: (_error == null ? Palette.cyan : Palette.danger)
-                      .withValues(alpha: 0.35),
-                  blurRadius: 22,
+                      .withValues(alpha: 0.2),
+                  blurRadius: 14,
                 ),
               ],
             ),

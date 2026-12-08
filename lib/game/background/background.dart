@@ -9,11 +9,14 @@ import 'package:curveshot/game/curveshot_game.dart';
 import 'package:flame/components.dart';
 import 'package:flutter/painting.dart' show HSVColor;
 
-/// Screen-space synthwave backdrop: a blue-to-pink sky, stars, a striped
-/// neon sun, two skyline layers with blue rooflines and pink windows, a
-/// perspective grid floor scrolling toward the horizon, and near speed
-/// lines that get denser with speed. The hue shifts a little at every
-/// distance milestone.
+/// Screen-space synthwave backdrop: a night sky, stars, a striped sun, two
+/// skyline layers, a perspective grid floor scrolling toward the horizon,
+/// and near speed lines that get denser with speed.
+///
+/// It is kept dim and cool (blue and violet only). Pink means "this hurts"
+/// in play, so the backdrop never uses it, and nothing here is bright
+/// enough to be mistaken for something to hit or dodge. The hue drifts a
+/// little at every distance milestone, but only within the cool range.
 class Background extends Component with HasGameReference<CurveShotGame> {
   /// Creates the backdrop.
   new();
@@ -104,7 +107,9 @@ class Background extends Component with HasGameReference<CurveShotGame> {
 
   void _applyPalette(int step) {
     _hueStep = step;
-    final shift = (step * 28.0) % 120 - (step == 0 ? 0 : 20);
+    // A small drift per milestone, never far enough to reach pink.
+    const drifts = [0.0, 14.0, -12.0, 22.0, -20.0, 8.0];
+    final shift = drifts[step % drifts.length];
     final bottom = _shift(Palette.violet, shift);
     _gradient.shader = Gradient.linear(
       Offset.zero,
@@ -118,27 +123,30 @@ class Background extends Component with HasGameReference<CurveShotGame> {
     ).withValues(alpha: 0.35);
     _skyFar.color = _shift(const Color(0xFF0A0A26), shift);
     _skyNear.color = _shift(const Color(0xFF080820), shift);
-    _window.color = _shift(Palette.magenta, shift).withValues(alpha: 0.22);
-    _roof.color = _shift(Palette.blue, shift).withValues(alpha: 0.55);
-    _floorGrid.color = _shift(Palette.magenta, shift).withValues(alpha: 0.32);
+    _window.color = _shift(Palette.blue, shift).withValues(alpha: 0.14);
+    _roof.color = _shift(Palette.blue, shift).withValues(alpha: 0.35);
+    _floorGrid.color = _shift(Palette.blue, shift).withValues(alpha: 0.2);
     final horizonY = _size.height * _horizonFrac;
     _sun.shader = Gradient.linear(
       Offset(0, horizonY - _size.height * 0.34),
       Offset(0, horizonY),
-      // Pink into violet, kept dim, so the gold targets stay the only
-      // bright warm thing on screen.
+      // Dim violet into deep blue: atmosphere, never a colour that means
+      // something in play.
       [
-        _shift(Palette.magenta, shift).withValues(alpha: 0.75),
-        _shift(const Color(0xFF5A1FD0), shift).withValues(alpha: 0.6),
+        _shift(const Color(0xFF4A2FA8), shift).withValues(alpha: 0.45),
+        _shift(const Color(0xFF14246A), shift).withValues(alpha: 0.35),
       ],
     );
-    _sunGlow.color = _shift(Palette.magenta, shift).withValues(alpha: 0.35);
+    _sunGlow.color = _shift(
+      const Color(0xFF4A2FA8),
+      shift,
+    ).withValues(alpha: 0.18);
     _horizon.shader = Gradient.linear(
       Offset(0, horizonY - 60),
       Offset(0, horizonY + 30),
       [
         const Color(0x00000000),
-        _shift(Palette.magenta, shift).withValues(alpha: 0.35),
+        _shift(Palette.blue, shift).withValues(alpha: 0.18),
         const Color(0x00000000),
       ],
       const [0, 0.7, 1],
@@ -238,7 +246,7 @@ class Background extends Component with HasGameReference<CurveShotGame> {
     final count = (_speedLines * (0.2 + 0.3 * speed01) * (hq ? 1 : 0.5))
         .round();
     _line
-      ..color = Palette.cyan.withValues(alpha: 0.08 + 0.06 * speed01)
+      ..color = Palette.blue.withValues(alpha: 0.06 + 0.05 * speed01)
       ..strokeWidth = 1.5 * zoom;
     final lineShift = camX * 1.4 * zoom;
     for (var i = 0; i < count; i++) {
