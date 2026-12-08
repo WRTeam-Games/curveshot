@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://wrteam-games.github.io/curveshot/sitemap.xml
+Sitemap: https://curveshot.games.wrteam.in/sitemap.xml
