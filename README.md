@@ -6,7 +6,7 @@ CurveShot is a one-button arcade mini game made for people walking up to a Cloud
 
 **Play in the browser:** https://wrteam-games.github.io/curveshot/ (published by the Pages workflow on every push to `main`)
 
-**Main platform:** [placeholder: web on itch.io, plus Windows or macOS for the booth]
+**Main platform:** the web build above. For an offline booth machine, build for Windows or macOS (see Build below).
 
 ## How to play
 
@@ -120,7 +120,7 @@ flutter test
 
 ## JetBrains tools used
 
-[placeholder: list each JetBrains tool used (for example IntelliJ IDEA with the Flutter and Dart plugins, Junie) and what it did.]
+- **Junie (JetBrains coding agent, Junie CLI)** wrote the project's agent guidelines ([`.junie/guidelines.md`](.junie/guidelines.md)), fixed a settings-loading bug on the game screen (and a timer leak it found on its own), reviewed the neon redesign and fixed the two issues its review found (per-frame allocations, a narrow-screen overflow). Each has its own commit and tests. Details in [AI_SHOWCASE.md](AI_SHOWCASE.md).
 
 ## Contributing
 
