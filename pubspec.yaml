@@ -29,6 +29,7 @@ flutter:
   assets:
     - assets/branding/
     - assets/audio/
+    - assets/characters/
   fonts:
     - family: Orbitron
       fonts:

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui';
 
@@ -5,7 +6,9 @@ import 'package:curveshot/app/palette.dart';
 import 'package:curveshot/game/curveshot_game.dart';
 import 'package:curveshot/game/fx/neon.dart';
 import 'package:curveshot/game/world/actors/actor.dart';
+import 'package:flame/cache.dart';
 import 'package:flame/components.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
 /// Draws live stickmen and props, procedurally with Canvas, as neon tubes.
 ///
@@ -25,7 +28,6 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
 
   final NeonPen _pen = NeonPen(width: 3.4);
   final NeonPen _boldPen = NeonPen(width: 4.4);
-  final NeonPen _reticlePen = NeonPen(width: 2);
 
   /// Robots are solid: a red-orange body over the night, so they read as
   /// bold shapes next to the hollow white civilians.
@@ -50,6 +52,84 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
     ..blendMode = BlendMode.plus
     ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14);
   final Path _glyph = Path();
+
+  // Character sprites (drawn art). When one fails to load, the hand-drawn
+  // neon version is used instead.
+  final Images _images = Images(prefix: 'assets/characters/');
+  Image? _robotSprite;
+  Image? _civilianSprite;
+  Rect _robotSrc = Rect.zero;
+  Rect _civilianSrc = Rect.zero;
+  final Paint _spritePaint = Paint()..filterQuality = FilterQuality.medium;
+
+  /// Sprite height in world units (the hitbox is a little shorter).
+  static const double _robotHeight = 102;
+  static const double _civilianHeight = 98;
+
+  /// Where along the robot sprite's width its feet are (it faces left,
+  /// with the blaster reaching out in front).
+  static const double _robotFeetX = 0.58;
+
+  @override
+  void onLoad() {
+    // Loaded in the background so the game never waits on image decoding;
+    // until they arrive (or if they fail), the characters are drawn in code.
+    unawaited(_loadSprites());
+  }
+
+  Future<void> _loadSprites() async {
+    try {
+      final robot = await _images.load('robot.png');
+      final civilian = await _images.load('civilian.png');
+      _robotSrc = Rect.fromLTWH(
+        0,
+        0,
+        robot.width.toDouble(),
+        robot.height.toDouble(),
+      );
+      _civilianSrc = Rect.fromLTWH(
+        0,
+        0,
+        civilian.width.toDouble(),
+        civilian.height.toDouble(),
+      );
+      _robotSprite = robot;
+      _civilianSprite = civilian;
+    } on Object catch (e) {
+      debugPrint('Character sprites unavailable, drawing them instead: $e');
+    }
+  }
+
+  /// Draws a character sprite standing on its surface: feet on the floor,
+  /// or hanging upside down from the ceiling. [lift] raises it off the
+  /// surface (a bob); [squash] scales its height around the feet.
+  void _drawSprite(
+    Canvas canvas,
+    Actor a,
+    Image image,
+    Rect src,
+    double height,
+    double feetX, {
+    double dx = 0,
+    double lift = 0,
+    double squash = 1,
+  }) {
+    final h = height * squash;
+    final w = height * src.width / src.height;
+    canvas.save();
+    if (a.onCeiling) {
+      canvas
+        ..translate(a.centerX + dx, a.y + lift)
+        ..scale(1, -1);
+    } else {
+      canvas.translate(a.centerX + dx, a.y + a.h - lift);
+    }
+    final dst = Rect.fromLTWH(-w * feetX, -h, w, h);
+    canvas
+      ..drawImageRect(image, src, dst, _spritePaint)
+      ..restore();
+  }
+
   final Path _body = Path();
   final Path _head = Path();
   final Path _limbs = Path();
@@ -63,7 +143,6 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
     _pen.highQuality = hq;
     _thinPen.highQuality = hq;
     _boldPen.highQuality = hq;
-    _reticlePen.highQuality = hq;
     for (final chunk in game.run.level.chunks) {
       if (chunk.endX < left || chunk.startX > right) continue;
       for (final a in chunk.actors) {
@@ -105,6 +184,24 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
 
   /// The bad guy: an angular red-orange robot facing the bullet (left).
   void _robot(Canvas canvas, Actor a, double t) {
+    final sprite = _robotSprite;
+    if (sprite != null) {
+      // Twitchy, mechanical idle: a stepped jitter and a small stomp.
+      final tick = (t * 10 + a.phase * 7).floor();
+      final jx = ((tick * 7919) % 3 - 1) * 0.6;
+      final stomp = 1 + 0.025 * math.sin(t * 7 + a.phase).sign;
+      _drawSprite(
+        canvas,
+        a,
+        sprite,
+        _robotSrc,
+        _robotHeight,
+        _robotFeetX,
+        dx: jx,
+        squash: stomp,
+      );
+      return;
+    }
     // Twitchy idle: a quick stepped jitter rather than a smooth sway.
     final tick = (t * 14 + a.phase * 7).floor();
     final jx = ((tick * 7919) % 5 - 2) * 0.45;
@@ -172,32 +269,26 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
     _thinPen
       ..color(Palette.gold, glow: flicker * 1.4)
       ..line(canvas, Offset(-8, headY + 3), Offset(3, headY + 3));
-    _reticle(canvas, 0, headY + 32, t + a.phase);
-    canvas.restore();
-  }
-
-  /// The "hit this" marker: a small gold crosshair that turns and bobs
-  /// above each robot, the same gold as the target boards, so everything
-  /// worth shooting carries gold.
-  void _reticle(Canvas canvas, double cx, double cy, double t) {
-    final y = cy + math.sin(t * 4) * 2;
-    final c = Offset(cx, y);
-    _reticlePen
-      ..color(Palette.target, glow: 0.45 + 0.15 * math.sin(t * 6))
-      ..circle(canvas, c, 8);
-    canvas
-      ..save()
-      ..translate(cx, y)
-      ..rotate(t * 1.6);
-    for (var i = 0; i < 4; i++) {
-      _reticlePen.line(canvas, const Offset(5, 0), const Offset(14, 0));
-      canvas.rotate(math.pi / 2);
-    }
     canvas.restore();
   }
 
   /// The good guy: a round warm-white civilian, hands up, with a halo.
   void _civilian(Canvas canvas, Actor a, double t) {
+    final sprite = _civilianSprite;
+    if (sprite != null) {
+      // Calm, gentle bob.
+      final bob = (math.sin(t * 2.2 + a.phase) + 1) * 1.5;
+      _drawSprite(
+        canvas,
+        a,
+        sprite,
+        _civilianSrc,
+        _civilianHeight,
+        0.5,
+        lift: bob,
+      );
+      return;
+    }
     final bob = math.sin(t * 2.2 + a.phase) * 2;
     final wave = math.sin(t * 3 + a.phase) * 4;
 
