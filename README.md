@@ -2,7 +2,7 @@
 
 ![CurveShot gameplay](media/gameplay.gif)
 
-CurveShot is a one-button arcade mini game made for people walking up to a Cloud9 booth at an event. You are a neon bullet flying through an endless corridor. Tap to flip gravity: the bullet keeps its speed and curves smoothly up or down, riding the floor or the ceiling. Shoot through the red-orange robot bad guys and gold targets for points, spare the white good guys with halos, and dodge spikes, walls, cogs, saws and moving pillars (everything that hurts glows hot pink). Anyone understands the control in seconds, every run ends with your name on a leaderboard stored on the device, and the title screen plays itself to pull the next player in.
+CurveShot is a one-button arcade mini-game made for people walking up to a Cloud9 booth at an event. You are a neon bullet flying through an endless corridor. Tap to flip gravity: the bullet keeps its speed and curves smoothly up or down, riding the floor or the ceiling. Shoot through the red-orange robot bad guys and gold targets for points, spare the white good guys with halos, and dodge spikes, walls, cogs, saws and moving pillars (everything that hurts glows hot pink). Anyone understands the control in seconds, every run ends with your name on a leaderboard stored on the device, and the title screen plays itself to pull the next player in.
 
 **Play in the browser:** https://wrteam-games.github.io/curveshot/ (published by the Pages workflow on every push to `main`)
 
@@ -23,7 +23,7 @@ On a phone, CurveShot plays full screen in landscape, or upright with the play a
 - **Red-orange robots** (horns, glowing visor, gun, twitchy idle) are bad guys: +100 points times your combo.
 - **White people** (round head, hands up, halo, calm bob) are good guys: hitting one costs twice what a bad guy would have paid at that moment, and resets your combo.
 - **Anything hot pink** hurts: spikes, walls, pillars, cogs and saws all pulse pink.
-- **Targets** (the gold rings with a turning crosshair, in mid-air) are worth more: +150 points times your combo. They are placed so that if your last tap was up to about 10% early or late, you still fly through them.
+- **Targets** (the gold rings with a turning crosshair, in midair) are worth more: +150 points times your combo. They are placed so that if your last tap was up to about 10% early or late, you still fly through them.
 - **Props** (crates, barrels, glass, bottles) are worth 25 to 60 points and keep the combo going.
 - **Shield orbs** (the cyan orbs with a shield on them) turn up now and then on the safe path after the first 150 m. Catch one to get back a lost shield, up to 3; with all 3 shields already, it pays +200 points (times the level).
 - **Levels:** every 250 m the level goes up by one, and every kill, target, prop, near miss and penalty is multiplied by the level.
@@ -120,7 +120,7 @@ flutter test
 
 ## JetBrains tools used
 
-- **Junie (JetBrains coding agent, Junie CLI)** wrote the project's agent guidelines ([`.junie/guidelines.md`](.junie/guidelines.md)), fixed a settings-loading bug on the game screen (and a timer leak it found on its own), reviewed the neon redesign and fixed the two issues its review found (per-frame allocations, a narrow-screen overflow). Each has its own commit and tests. Details in [AI_SHOWCASE.md](AI_SHOWCASE.md).
+- **Junie (JetBrains coding agent, Junie CLI)** wrote the project's agent guidelines ([`.junie/guidelines.md`](.junie/guidelines.md)). It fixed a settings-loading bug on the game screen, plus a timer leak it found on its own. It also reviewed the neon redesign and fixed the two issues it found: per-frame allocations and a narrow-screen overflow. Each change has its own commit and tests. Details in [AI_SHOWCASE.md](AI_SHOWCASE.md).
 
 ## Contributing
 
