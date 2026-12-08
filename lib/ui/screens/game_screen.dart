@@ -35,6 +35,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   int _runId = 0;
   bool _tutorial = false;
   bool _picking = true;
+  bool _settingsReady = false;
   late final AppLifecycleListener _lifecycle;
 
   GameSettings get _settings => ref.read(settingsProvider.notifier).current;
@@ -45,13 +46,28 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   @override
   void initState() {
     super.initState();
-    _tutorial = !_settings.tutorialSeen;
     _game.hold(on: true);
     _lifecycle = AppLifecycleListener(
       onInactive: _autoPause,
       onHide: _autoPause,
       onPause: _autoPause,
     );
+    unawaited(_initializeSettings());
+  }
+
+  Future<void> _initializeSettings() async {
+    GameSettings settings;
+    try {
+      settings = await ref.read(settingsProvider.future);
+    } on Object {
+      settings = const GameSettings();
+    }
+    if (!mounted) return;
+    _game.settings = settings;
+    setState(() {
+      _tutorial = !settings.tutorialSeen;
+      _settingsReady = true;
+    });
   }
 
   @override
@@ -99,7 +115,14 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       final s = next.value;
       if (s != null) _game.settings = s;
     });
-    final showFps = ref.watch(settingsProvider).value?.showFps ?? false;
+    final settings = ref.watch(settingsProvider);
+    if (!_settingsReady) {
+      return const Scaffold(
+        backgroundColor: Palette.night,
+        body: Center(child: CircularProgressIndicator(color: Palette.cyan)),
+      );
+    }
+    final showFps = settings.value?.showFps ?? false;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {

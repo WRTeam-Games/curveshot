@@ -25,6 +25,7 @@ class NeonTitle extends StatefulWidget {
 class _NeonTitleState extends State<NeonTitle> {
   final math.Random _rng = math.Random();
   Timer? _timer;
+  Completer<void>? _stutterWait;
   double _curve = 1;
   double _shot = 1;
 
@@ -37,6 +38,9 @@ class _NeonTitleState extends State<NeonTitle> {
   @override
   void dispose() {
     _timer?.cancel();
+    _timer = null;
+    _stutterWait?.complete();
+    _stutterWait = null;
     super.dispose();
   }
 
@@ -51,9 +55,20 @@ class _NeonTitleState extends State<NeonTitle> {
     for (final level in const [0.25, 1.0, 0.4, 1.0]) {
       if (!mounted) return;
       setState(() => pink ? _shot = level : _curve = level);
-      await Future<void>.delayed(Duration(milliseconds: 50 + _rng.nextInt(70)));
+      await _wait(Duration(milliseconds: 50 + _rng.nextInt(70)));
     }
     if (mounted) _schedule();
+  }
+
+  Future<void> _wait(Duration duration) {
+    final wait = Completer<void>();
+    _stutterWait = wait;
+    _timer = Timer(duration, () {
+      _timer = null;
+      _stutterWait = null;
+      wait.complete();
+    });
+    return wait.future;
   }
 
   TextStyle _style(Color c, double lit) => TextStyle(
