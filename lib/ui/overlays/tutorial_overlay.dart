@@ -57,7 +57,7 @@ class TutorialOverlay extends StatelessWidget {
                           icon: Icons.gps_fixed_rounded,
                           color: Palette.enemy,
                           title: 'HIT',
-                          text: 'anything marked gold: robots, targets',
+                          text: 'red robots and gold targets',
                         ),
                         _Tip(
                           icon: Icons.front_hand_rounded,

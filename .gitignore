@@ -21,6 +21,7 @@ migrate_working_dir/
 .idea/shelf/
 .idea/libraries/Dart_SDK.xml
 .idea/libraries/Flutter_Plugins.xml
+.idea/libraries/Dart_Packages.xml
 
 # The .vscode folder contains launch configuration and tasks you configure in
 # VS Code which you may wish to be included in version control, so this line
