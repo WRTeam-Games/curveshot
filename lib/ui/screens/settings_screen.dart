@@ -84,6 +84,7 @@ class SettingsScreen extends ConsumerWidget {
           SettingRow(
             label: 'Bullet',
             hint: Palette.bulletColorNames[s.bulletColor],
+            stacked: true,
             control: Wrap(
               spacing: 6,
               children: [

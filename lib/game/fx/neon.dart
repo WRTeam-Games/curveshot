@@ -36,6 +36,11 @@ class NeonPen {
 
   double _width = 3;
   double _sigma = -1;
+  Color? _color;
+  double? _glow;
+  late Color _haloColor;
+  late Color _bloomColor;
+  late Color _coreColor;
 
   /// Core stroke width.
   double get width => _width;
@@ -55,10 +60,23 @@ class NeonPen {
   /// Sets the tube colour. [glow] scales the halo and bloom strength, for
   /// pulsing.
   void color(Color c, {double glow = 1}) {
-    _halo.color = c.withValues(alpha: (0.55 * glow).clamp(0, 1));
-    _bloom.color = c.withValues(alpha: (0.30 * glow).clamp(0, 1));
-    _core.color = Palette.hot(c, 0.55);
-    _fill.color = c;
+    final colorChanged = c != _color;
+    final glowChanged = glow != _glow;
+    if (!colorChanged && !glowChanged) return;
+
+    if (colorChanged) {
+      _color = c;
+      _coreColor = Palette.hot(c, 0.55);
+      _fill.color = c;
+    }
+    if (colorChanged || glowChanged) {
+      _glow = glow;
+      _haloColor = c.withValues(alpha: (0.55 * glow).clamp(0, 1));
+      _bloomColor = c.withValues(alpha: (0.30 * glow).clamp(0, 1));
+      _halo.color = _haloColor;
+      _bloom.color = _bloomColor;
+      _core.color = _coreColor;
+    }
   }
 
   /// Strokes [path] as a neon tube.

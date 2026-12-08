@@ -17,11 +17,40 @@ import 'package:flame/components.dart';
 /// Holds no rules: positions come from the obstacles' own motion functions.
 class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
   /// Creates the obstacle renderer.
-  new() : super(priority: 15);
+  new()
+    : _wallGlowColors = List.generate(
+        _pulseLevels,
+        (step) => Palette.hazard.withValues(
+          alpha: 0.32 + 0.3 * step / (_pulseLevels - 1),
+        ),
+        growable: false,
+      ),
+      _hotGlowColors = List.generate(
+        _pulseLevels,
+        (step) => Palette.hazard.withValues(
+          alpha: 0.4 + 0.35 * step / (_pulseLevels - 1),
+        ),
+        growable: false,
+      ),
+      _wallRimColors = List.generate(
+        _pulseLevels,
+        (step) => Palette.hot(
+          Palette.hazard,
+          0.15 + 0.25 * step / (_pulseLevels - 1),
+        ),
+        growable: false,
+      ),
+      super(priority: 15);
 
   static const int _cogTeeth = 10;
   static const int _sawTeeth = 14;
+  static const int _pulseLevels = 256;
   static const double _band = GameTuning.surfaceThickness;
+
+  final List<Color> _wallGlowColors;
+  final List<Color> _hotGlowColors;
+  final List<Color> _wallRimColors;
+  int _lastPulseStep = -1;
 
   final Path _cog = Path();
   final Path _saw = Path();
@@ -120,9 +149,13 @@ class ObstacleLayer extends Component with HasGameReference<CurveShotGame> {
     final hq = game.highQuality;
     // One shared warning pulse for every hazard on screen.
     final pulse = 0.5 + 0.5 * math.sin(t * 5.5);
-    _wallGlow.color = Palette.hazard.withValues(alpha: 0.32 + 0.3 * pulse);
-    _hotGlow.color = Palette.hazard.withValues(alpha: 0.4 + 0.35 * pulse);
-    _wallRim.color = Palette.hot(Palette.hazard, 0.15 + 0.25 * pulse);
+    final pulseStep = (pulse * (_pulseLevels - 1)).round();
+    if (pulseStep != _lastPulseStep) {
+      _lastPulseStep = pulseStep;
+      _wallGlow.color = _wallGlowColors[pulseStep];
+      _hotGlow.color = _hotGlowColors[pulseStep];
+      _wallRim.color = _wallRimColors[pulseStep];
+    }
 
     for (final chunk in run.level.chunks) {
       if (chunk.endX < left || chunk.startX > right) continue;

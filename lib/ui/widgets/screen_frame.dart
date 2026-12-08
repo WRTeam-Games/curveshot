@@ -90,92 +90,100 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 600;
+        final backButton = OutlinedButton.icon(
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: const Icon(Icons.arrow_back_rounded, size: 26),
+          label: const Text('BACK'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Palette.cyan,
+            shape: BeveledRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+            side: BorderSide(
+              color: Palette.cyan.withValues(alpha: 0.7),
+              width: 1.5,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            textStyle: const TextStyle(
+              fontFamily: 'Orbitron',
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.5,
+            ),
+          ),
+        );
+        final heading = Column(
           children: [
-            SizedBox(
-              width: 160,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  icon: const Icon(Icons.arrow_back_rounded, size: 26),
-                  label: const Text('BACK'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Palette.cyan,
-                    shape: BeveledRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    side: BorderSide(
-                      color: Palette.cyan.withValues(alpha: 0.7),
-                      width: 1.5,
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    textStyle: const TextStyle(
-                      fontFamily: 'Orbitron',
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.5,
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: compact ? 30 : 44,
+                fontWeight: FontWeight.w900,
+                letterSpacing: compact ? 3 : 6,
+                color: Palette.white,
+                shadows: neonShadows(Palette.magenta, strength: 0.6),
+              ),
+            ),
+            if (subtitle != null)
+              Text(
+                subtitle!,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: compact ? 12 : 16,
+                  letterSpacing: compact ? 1 : 2,
+                  color: Palette.muted,
+                ),
+              ),
+          ],
+        );
+
+        return Column(
+          children: [
+            if (compact) ...[
+              Row(children: [backButton, const Spacer(), ...actions]),
+              const SizedBox(height: 8),
+              heading,
+            ] else
+              Row(
+                children: [
+                  SizedBox(
+                    width: 160,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: backButton,
                     ),
                   ),
+                  Expanded(child: heading),
+                  SizedBox(
+                    width: 160,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: actions,
+                    ),
+                  ),
+                ],
+              ),
+            const SizedBox(height: 12),
+            Container(
+              height: 2,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Palette.cyan.withValues(alpha: 0),
+                    Palette.cyan.withValues(alpha: 0.8),
+                    Palette.magenta.withValues(alpha: 0.8),
+                    Palette.magenta.withValues(alpha: 0),
+                  ],
                 ),
               ),
             ),
-            Expanded(
-              child: Column(
-                children: [
-                  Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 44,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 6,
-                      color: Palette.white,
-                      shadows: neonShadows(Palette.magenta, strength: 0.6),
-                    ),
-                  ),
-                  if (subtitle != null)
-                    Text(
-                      subtitle!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        letterSpacing: 2,
-                        color: Palette.muted,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            SizedBox(
-              width: 160,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: actions,
-              ),
-            ),
           ],
-        ),
-        const SizedBox(height: 12),
-        Container(
-          height: 2,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                Palette.cyan.withValues(alpha: 0),
-                Palette.cyan.withValues(alpha: 0.8),
-                Palette.magenta.withValues(alpha: 0.8),
-                Palette.magenta.withValues(alpha: 0),
-              ],
-            ),
-          ),
-        ),
-      ],
+        );
+      },
     );
   }
 }
