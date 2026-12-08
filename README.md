@@ -120,6 +120,7 @@ flutter test
 
 ## JetBrains tools used
 
+- **IntelliJ IDEA 2026.3** with the Dart and Flutter plugins manages the project: it runs `flutter pub get`, keeps the module settings in `curveshot.iml` and `.idea/`, and its grammar and spelling inspection found three problems in this README, which were fixed. The Junie plugin is installed in IntelliJ so Junie can work through the IDE.
 - **Junie (JetBrains coding agent, Junie CLI)** wrote the project's agent guidelines ([`.junie/guidelines.md`](.junie/guidelines.md)). It fixed a settings-loading bug on the game screen, plus a timer leak it found on its own. It also reviewed the neon redesign and fixed the two issues it found: per-frame allocations and a narrow-screen overflow. Each change has its own commit and tests. Details in [AI_SHOWCASE.md](AI_SHOWCASE.md).
 
 ## Contributing

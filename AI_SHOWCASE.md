@@ -26,12 +26,19 @@ What stood out:
 - **Its review caught a rule we had broken ourselves** (allocations in render paths), with file and line, before it reached the booth.
 - **The guidelines file paid off at once**: tasks 2 to 4 all followed `.junie/guidelines.md` (format, zero analyzer issues, tests for every change) without being reminded.
 
+## IntelliJ IDEA
+
+We opened the project in **IntelliJ IDEA 2026.3** with the Dart and Flutter plugins on 8 Dec 2026:
+- IntelliJ ran `flutter pub get` and set the project up itself, adding its own folder exclusions to `curveshot.iml` and a shared inspection profile in `.idea/inspectionProfiles/`.
+- Its **grammar and spelling inspection** (Problems view) flagged six things in the README. We fixed three (a missing hyphen, a word that is written as one, an over-long sentence) and kept the three British spellings on purpose. Commit `84efb21`.
+- From Junie CLI's `/ide` command we installed the **Junie plugin into IntelliJ IDEA**, so Junie can work through the IDE as well as the terminal.
+
 ## Other AI tools we used
 
 So the story is complete and honest, these tools were also part of the build. They are not JetBrains tools and are listed for transparency only:
 
 - **Claude Code (Anthropic)** helped plan milestones, write and test game code, and carry out the blue and pink neon redesign (drawing code, the bullet colour picker, the phone layouts). It also drove the Junie sessions above, handing Junie its tasks; Junie did the work in those commits.
-- **ChatGPT image generation (OpenAI)** made the text-free emblem used for the app icon and title screen, from our own prompt. Everything else in the game is drawn in code. See [CREDITS.md](CREDITS.md).
+- **ChatGPT image generation (OpenAI)** made the text-free emblem used for the app icon and title screen, and the robot, civilian and prop sprites, from our own prompts. We iterated on them in the game (a flat cartoon look did not fit the neon world, an outline-only civilian was too hard to read) before keeping the current ones. See [CREDITS.md](CREDITS.md).
 
 ## Problems the tools helped solve
 
