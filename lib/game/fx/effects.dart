@@ -156,6 +156,52 @@ class Effects extends Component with HasGameReference<CurveShotGame> {
     }
   }
 
+  /// A glass pane bursting: a bright crack flash, then many cyan and
+  /// white shards from along the whole pane, flung forward by the bullet,
+  /// spinning and glinting as they fall, plus a spray of tiny glitter.
+  void glassBreak(
+    double x,
+    double y, {
+    required double pushX,
+    double height = 100,
+  }) {
+    ring(x, y, Palette.white, radius: 46, life: 0.16);
+    ring(x, y, Palette.cyan, radius: 96, life: 0.32);
+    final n = (40 * _amount).round();
+    for (var i = 0; i < n; i++) {
+      // Big shards first, then smaller ones.
+      final big = i < n ~/ 3;
+      _spawn(
+        x: x + _rng.range(-6, 6),
+        y: y + _rng.range(-height / 2, height / 2),
+        vx: pushX * _rng.range(0.35, 1.05) + _rng.range(-180, 180),
+        vy: _rng.range(-320, 160),
+        life: _rng.range(0.55, 1.05),
+        size: big ? _rng.range(9, 15) : _rng.range(4, 8),
+        color: i % 3 == 0 ? Palette.white : Palette.cyan,
+        shape: _Shape.shard,
+        spin: _rng.range(-18, 18),
+        gravity: 1250,
+      );
+    }
+    final glitter = (22 * _amount).round();
+    for (var i = 0; i < glitter; i++) {
+      final a = _rng.range(0, math.pi * 2);
+      final s = _rng.range(150, 650);
+      _spawn(
+        x: x,
+        y: y + _rng.range(-height / 3, height / 3),
+        vx: math.cos(a) * s + pushX * 0.5,
+        vy: math.sin(a) * s,
+        life: _rng.range(0.25, 0.5),
+        size: _rng.range(1.5, 3),
+        color: Palette.white,
+        shape: _Shape.dot,
+        gravity: 500,
+      );
+    }
+  }
+
   /// A stickman breaking into spinning limbs that fade over 0.6 s.
   void ragdoll(
     double x,

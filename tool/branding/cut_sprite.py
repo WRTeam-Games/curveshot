@@ -14,7 +14,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-THRESHOLD = 14  # max channel below this counts as background black
+THRESHOLD = 22  # max channel below this counts as background black
 MARGIN = 6
 
 

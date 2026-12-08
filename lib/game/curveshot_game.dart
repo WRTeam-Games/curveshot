@@ -404,7 +404,8 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
           ..burst(x, y, Palette.orange, count: 14);
         _sfx(Sfx.propMetal);
       case ActorKind.glass:
-        _effects.shatter(x, y, Palette.white, count: 22, size: 7, pushX: push);
+        _effects.glassBreak(x, y, pushX: push);
+        _addTrauma(0.1);
         _sfx(Sfx.propGlass);
       case ActorKind.bottles:
         _effects.shatter(

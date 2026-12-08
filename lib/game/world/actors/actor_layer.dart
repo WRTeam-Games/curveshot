@@ -55,7 +55,29 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
 
   // Character sprites (drawn art). When one fails to load, the hand-drawn
   // neon version is used instead.
-  final Images _images = Images(prefix: 'assets/characters/');
+  final Images _images = Images(prefix: 'assets/');
+
+  // Prop sprites by kind, with their source rects.
+  final Map<ActorKind, Image> _props = {};
+  final Map<ActorKind, Rect> _propSrc = {};
+
+  /// A soft neon edge behind each prop sprite, in the prop's own colour,
+  /// so the drawn props glow like the rest of the world.
+  final Map<ActorKind, Paint> _propGlow = {
+    for (final (kind, color) in const [
+      (ActorKind.crate, Palette.orange),
+      (ActorKind.barrel, Palette.gold),
+      (ActorKind.glass, Palette.cyan),
+      (ActorKind.bottles, Color(0xFF6BFFB0)),
+    ])
+      kind: Paint()
+        ..colorFilter = ColorFilter.mode(
+          color.withValues(alpha: 0.7),
+          BlendMode.srcIn,
+        )
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6)
+        ..blendMode = BlendMode.plus,
+  };
   Image? _robotSprite;
   Image? _civilianSprite;
   Rect _robotSrc = Rect.zero;
@@ -79,8 +101,8 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
 
   Future<void> _loadSprites() async {
     try {
-      final robot = await _images.load('robot.png');
-      final civilian = await _images.load('civilian.png');
+      final robot = await _images.load('characters/robot.png');
+      final civilian = await _images.load('characters/civilian.png');
       _robotSrc = Rect.fromLTWH(
         0,
         0,
@@ -95,9 +117,51 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
       );
       _robotSprite = robot;
       _civilianSprite = civilian;
+      for (final (kind, file) in const [
+        (ActorKind.crate, 'crate'),
+        (ActorKind.barrel, 'barrel'),
+        (ActorKind.glass, 'glass'),
+        (ActorKind.bottles, 'bottles'),
+      ]) {
+        final img = await _images.load('props/$file.png');
+        _propSrc[kind] = Rect.fromLTWH(
+          0,
+          0,
+          img.width.toDouble(),
+          img.height.toDouble(),
+        );
+        _props[kind] = img;
+      }
     } on Object catch (e) {
-      debugPrint('Character sprites unavailable, drawing them instead: $e');
+      debugPrint('Sprites unavailable, drawing them instead: $e');
     }
+  }
+
+  /// Draws a prop sprite sized to the prop's height, standing on the
+  /// floor or hanging from the ceiling. False when there is no sprite.
+  bool _drawProp(Canvas canvas, Actor a) {
+    final img = _props[a.kind];
+    final src = _propSrc[a.kind];
+    if (img == null || src == null) return false;
+    final h = a.h * 1.04;
+    final w = h * src.width / src.height;
+    canvas.save();
+    if (a.onCeiling) {
+      canvas
+        ..translate(a.centerX, a.y)
+        ..scale(1, -1);
+    } else {
+      canvas.translate(a.centerX, a.y + a.h);
+    }
+    final dst = Rect.fromLTWH(-w / 2, -h, w, h);
+    final glow = _propGlow[a.kind];
+    if (glow != null && game.highQuality) {
+      canvas.drawImageRect(img, src, dst.inflate(3), glow);
+    }
+    canvas
+      ..drawImageRect(img, src, dst, _spritePaint)
+      ..restore();
+    return true;
   }
 
   /// Draws a character sprite standing on its surface: feet on the floor,
@@ -352,6 +416,7 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
   // colour, so they never look like a pink hazard or a red-orange enemy.
 
   void _crate(Canvas canvas, Actor a) {
+    if (_drawProp(canvas, a)) return;
     final r = Rect.fromLTWH(a.x, a.y, a.w, a.h);
     _fill.color = const Color(0xFF1A1030);
     _thin.color = Palette.orange.withValues(alpha: 0.55);
@@ -366,6 +431,7 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
   }
 
   void _barrel(Canvas canvas, Actor a) {
+    if (_drawProp(canvas, a)) return;
     final r = RRect.fromLTRBR(
       a.x,
       a.y,
@@ -398,6 +464,7 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
   /// A see-through pane with two white glints, so it reads as a breakable
   /// prop and never as a pink wall.
   void _glass(Canvas canvas, Actor a) {
+    if (_drawProp(canvas, a)) return;
     final r = Rect.fromLTWH(a.x, a.y, a.w, a.h);
     _fill.color = Palette.cyan.withValues(alpha: 0.12);
     _thin.color = Palette.white.withValues(alpha: 0.75);
@@ -419,6 +486,7 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
   }
 
   void _bottles(Canvas canvas, Actor a) {
+    if (_drawProp(canvas, a)) return;
     _fill.color = const Color(0xFF0E2A24);
     _thinPen.color(const Color(0xFF6BFFB0), glow: 0.6);
     for (var i = 0; i < 3; i++) {
