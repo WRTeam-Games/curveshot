@@ -182,8 +182,9 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
   }
 
   /// Draws a character sprite standing on its surface: feet on the floor,
-  /// or hanging upside down from the ceiling. [lift] raises it off the
-  /// surface (a bob); [squash] scales its height around the feet.
+  /// or hanging upside down from the ceiling. [squash] scales its height
+  /// around the feet and [tilt] leans it (radians) around the feet, so
+  /// the feet never leave the surface.
   void _drawSprite(
     Canvas canvas,
     Actor a,
@@ -191,20 +192,20 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
     Rect src,
     double height,
     double feetX, {
-    double dx = 0,
-    double lift = 0,
     double squash = 1,
+    double tilt = 0,
   }) {
     final h = height * squash;
     final w = height * src.width / src.height;
     canvas.save();
     if (a.onCeiling) {
       canvas
-        ..translate(a.centerX + dx, a.y + lift)
+        ..translate(a.centerX, a.y)
         ..scale(1, -1);
     } else {
-      canvas.translate(a.centerX + dx, a.y + a.h - lift);
+      canvas.translate(a.centerX, a.y + a.h);
     }
+    if (tilt != 0) canvas.rotate(tilt);
     final dst = Rect.fromLTWH(-w * feetX, -h, w, h);
     canvas
       ..drawImageRect(image, src, dst, _spritePaint)
@@ -267,10 +268,10 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
   void _robot(Canvas canvas, Actor a, double t) {
     final sprite = _robotSprite;
     if (sprite != null) {
-      // Twitchy, mechanical idle: a stepped jitter and a small stomp.
-      final tick = (t * 10 + a.phase * 7).floor();
-      final jx = ((tick * 7919) % 3 - 1) * 0.6;
-      final stomp = 1 + 0.025 * math.sin(t * 7 + a.phase).sign;
+      // Heavy, steady idle: feet planted, a slow mechanical "breath"
+      // (a tiny smooth height change) and a slight lean around the feet.
+      final breath = 1 + 0.012 * math.sin(t * 2.4 + a.phase);
+      final lean = 0.018 * math.sin(t * 1.1 + a.phase * 1.7);
       _drawSprite(
         canvas,
         a,
@@ -278,8 +279,8 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
         _robotSrc,
         _robotHeight,
         _robotFeetX,
-        dx: jx,
-        squash: stomp,
+        squash: breath,
+        tilt: lean,
       );
       return;
     }
@@ -357,8 +358,10 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
   void _civilian(Canvas canvas, Actor a, double t) {
     final sprite = _civilianSprite;
     if (sprite != null) {
-      // Calm, gentle bob.
-      final bob = (math.sin(t * 2.2 + a.phase) + 1) * 1.5;
+      // Calm idle: feet planted, slow breathing and a gentle sway, a
+      // little quicker than the robot's, like someone nervously waving.
+      final breath = 1 + 0.015 * math.sin(t * 2 + a.phase);
+      final sway = 0.03 * math.sin(t * 1.6 + a.phase * 1.3);
       _drawSprite(
         canvas,
         a,
@@ -366,7 +369,8 @@ class ActorLayer extends Component with HasGameReference<CurveShotGame> {
         _civilianSrc,
         _civilianHeight,
         0.5,
-        lift: bob,
+        squash: breath,
+        tilt: sway,
       );
       return;
     }
