@@ -202,6 +202,7 @@ class _TitleScreenState extends ConsumerState<TitleScreen> {
           label: 'Play',
           autofocus: true,
           width: 300,
+          pulse: true,
           onPressed: _play,
         ),
         const SizedBox(height: 14),
