@@ -38,8 +38,10 @@ class OnScreenKeyboard extends StatelessWidget {
           VoidCallback onTap, {
           double width = 1,
           Color? color,
+          IconData? icon,
         }) => _Key(
           label: label,
+          icon: icon,
           onTap: onTap,
           width: keyW * width + (width - 1) * 6,
           color: color,
@@ -64,7 +66,15 @@ class OnScreenKeyboard extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                key('⌫', onBackspace, width: 2, color: Palette.magenta),
+                // An icon, not the ⌫ character: Orbitron has no such glyph,
+                // and offline there is no fallback font to borrow it from.
+                key(
+                  'Delete',
+                  onBackspace,
+                  width: 2,
+                  color: Palette.magenta,
+                  icon: Icons.backspace_outlined,
+                ),
                 const SizedBox(width: 6),
                 key('SPACE', () => onKey(' '), width: 4),
                 const SizedBox(width: 6),
@@ -84,9 +94,14 @@ class _Key extends StatelessWidget {
     required this.onTap,
     required this.width,
     this.color,
+    this.icon,
   });
 
   final String label;
+
+  /// Drawn instead of [label], which then only names the key for screen
+  /// readers.
+  final IconData? icon;
   final VoidCallback onTap;
   final double width;
   final Color? color;
@@ -113,14 +128,21 @@ class _Key extends StatelessWidget {
           width: width,
           height: 52,
           child: Center(
-            child: Text(
-              label,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: Palette.white,
-              ),
-            ),
+            child: icon != null
+                ? Icon(
+                    icon,
+                    size: 24,
+                    color: Palette.white,
+                    semanticLabel: label,
+                  )
+                : Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: Palette.white,
+                    ),
+                  ),
           ),
         ),
       ),

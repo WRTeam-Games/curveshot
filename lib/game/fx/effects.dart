@@ -6,6 +6,7 @@ import 'package:curveshot/app/palette.dart';
 import 'package:curveshot/core/rng.dart';
 import 'package:curveshot/game/curveshot_game.dart';
 import 'package:flame/components.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/painting.dart' show TextPainter, TextSpan, TextStyle;
 
 /// Shapes a particle can be drawn as.
@@ -18,8 +19,9 @@ abstract final class _Shape {
 }
 
 /// Pooled world-space effects: particles, shards, ragdoll limbs, rings and
-/// floating score popups. Fixed arrays, so nothing allocates during play
-/// except the first time a popup string is seen.
+/// floating score popups. Fixed arrays and pre-built colour fades, so
+/// drawing allocates no colours; a popup's text is laid out once, the first
+/// time it is seen, in a small bounded cache.
 class Effects extends Component with HasGameReference<CurveShotGame> {
   /// Creates the effects layer.
   new() : super(priority: 28);
@@ -39,7 +41,7 @@ class Effects extends Component with HasGameReference<CurveShotGame> {
   final Float64List _rot = Float64List(_cap);
   final Float64List _spin = Float64List(_cap);
   final Float64List _grav = Float64List(_cap);
-  final Int32List _color = Int32List(_cap);
+  final List<List<Color>> _fade = List.filled(_cap, const []);
   final Int8List _shape = Int8List(_cap);
   int _next = 0;
 
@@ -49,7 +51,7 @@ class Effects extends Component with HasGameReference<CurveShotGame> {
   final Float64List _rAge = Float64List(_ringCap);
   final Float64List _rMax = Float64List(_ringCap);
   final Float64List _rRadius = Float64List(_ringCap);
-  final Int32List _rColor = Int32List(_ringCap);
+  final List<List<Color>> _rFade = List.filled(_ringCap, const []);
   int _rNext = 0;
 
   // Popups.
@@ -60,6 +62,31 @@ class Effects extends Component with HasGameReference<CurveShotGame> {
   final List<bool> _pBad = List.filled(_popCap, false);
   int _pNext = 0;
   final Map<String, TextPainter> _textCache = {};
+
+  /// Most popup texts kept laid out. Scores make many distinct strings over
+  /// a long run; past this the cache starts over.
+  static const int _textCacheCap = 64;
+
+  /// How many popup texts are laid out and kept right now.
+  @visibleForTesting
+  int get cachedTexts => _textCache.length;
+
+  /// Steps in a colour's fade, from clear to full.
+  static const int _fadeSteps = 32;
+
+  /// Each colour's fade, built the first time it is spawned. Effects use a
+  /// handful of colours, so this stays small.
+  final Map<int, List<Color>> _fades = {};
+
+  List<Color> _fadeFor(Color color) =>
+      _fades[color.toARGB32()] ??= List.unmodifiable([
+        for (var k = 0; k < _fadeSteps; k++)
+          color.withValues(alpha: k / (_fadeSteps - 1)),
+      ]);
+
+  /// The colour in [fade] at [alpha] (0 to 1).
+  static Color _at(List<Color> fade, double alpha) =>
+      fade[(alpha.clamp(0.0, 1.0) * (_fadeSteps - 1)).round()];
 
   final SeededRng _rng = SeededRng(0xF00D);
   final Paint _paint = Paint()..blendMode = BlendMode.plus;
@@ -98,7 +125,7 @@ class Effects extends Component with HasGameReference<CurveShotGame> {
     _rot[i] = _rng.range(0, math.pi * 2);
     _spin[i] = spin;
     _grav[i] = gravity;
-    _color[i] = color.toARGB32();
+    _fade[i] = _fadeFor(color);
     _shape[i] = shape;
   }
 
@@ -275,13 +302,16 @@ class Effects extends Component with HasGameReference<CurveShotGame> {
     _rAge[i] = 0;
     _rMax[i] = life;
     _rRadius[i] = radius;
-    _rColor[i] = color.toARGB32();
+    _rFade[i] = _fadeFor(color);
   }
 
   /// A floating score popup. Bad news is red and shakes; good news pops and
   /// rises.
   void popup(double x, double y, String text, {required bool bad}) {
     final key = '$text|$bad';
+    if (!_textCache.containsKey(key) && _textCache.length >= _textCacheCap) {
+      _clearText();
+    }
     final painter = _textCache[key] ??= TextPainter(
       text: TextSpan(
         text: text,
@@ -309,6 +339,22 @@ class Effects extends Component with HasGameReference<CurveShotGame> {
     _pLife[i] = 0.9;
     _pText[i] = painter;
     _pBad[i] = bad;
+  }
+
+  void _clearText() {
+    // Popups still on screen hold their painter; drop them with it.
+    _pLife.fillRange(0, _popCap, 0);
+    _pText.fillRange(0, _popCap, null);
+    for (final p in _textCache.values) {
+      p.dispose();
+    }
+    _textCache.clear();
+  }
+
+  @override
+  void onRemove() {
+    _clearText();
+    super.onRemove();
   }
 
   /// Removes every effect.
@@ -348,7 +394,7 @@ class Effects extends Component with HasGameReference<CurveShotGame> {
       final life = _life[i];
       if (life <= 0) continue;
       final t = life / _max[i];
-      final c = Color(_color[i]).withValues(alpha: t.clamp(0.0, 1.0));
+      final c = _at(_fade[i], t);
       final x = _x[i];
       final y = _y[i];
       final s = _size[i];
@@ -400,7 +446,7 @@ class Effects extends Component with HasGameReference<CurveShotGame> {
       if (age >= max) continue;
       final t = age / max;
       _stroke
-        ..color = Color(_rColor[i]).withValues(alpha: (1 - t) * 0.9)
+        ..color = _at(_rFade[i], (1 - t) * 0.9)
         ..strokeWidth = 5 * (1 - t) + 1;
       canvas.drawCircle(
         Offset(_rx[i], _ry[i]),

@@ -1,4 +1,5 @@
 import 'package:curveshot/data/leaderboard/leaderboard_notifier.dart';
+import 'package:curveshot/data/leaderboard/leaderboard_repository.dart';
 import 'package:curveshot/data/leaderboard/prefs_leaderboard_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -43,6 +44,36 @@ void main() {
     await repo.clearDay(DateTime.now());
     final all = await repo.getAll();
     expect(all.map((e) => e.id), ['old']);
+  });
+
+  test('a full board never drops the run just saved', () async {
+    final yesterday = DateTime.now().subtract(const Duration(days: 1));
+    final old = [
+      for (var i = 0; i < 6; i++)
+        entry('OLD', 1000 + i, id: 'o$i', at: yesterday),
+    ];
+    final today = [entry('T1', 5, id: 't1'), entry('LOW', 1, id: 'low')];
+    final board = [...old, ...today]..sort(compareEntries);
+    final kept = PrefsLeaderboardRepository.trim(
+      board,
+      keep: today.last,
+      max: 6,
+    );
+    expect(kept.length, 6);
+    // The new low run and today's other run stay; yesterday's lowest go.
+    expect(kept.map((e) => e.id), containsAll(['low', 't1']));
+    expect(kept.map((e) => e.id), isNot(contains('o0')));
+    expect(kept.map((e) => e.id), isNot(contains('o1')));
+  });
+
+  test('one bad entry is skipped, the rest of the board survives', () async {
+    await repo.add(entry('GOOD', 10, id: 'good'));
+    final raw = await SharedPreferencesAsync().getString('leaderboard');
+    await SharedPreferencesAsync().setString(
+      'leaderboard',
+      raw!.replaceFirst('"entries":[', '"entries":[{"id":3},'),
+    );
+    expect((await repo.getAll()).map((e) => e.id), ['good']);
   });
 
   test('corrupt data resets instead of crashing', () async {

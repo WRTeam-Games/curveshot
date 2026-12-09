@@ -43,6 +43,7 @@ class Background extends Component with HasGameReference<CurveShotGame> {
     ..blendMode = BlendMode.plus
     ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 40);
   final Paint _horizon = Paint()..blendMode = BlendMode.plus;
+  final Paint _plain = Paint()..filterQuality = FilterQuality.low;
   final Paint _floorGrid = Paint()
     ..strokeWidth = 1.2
     ..blendMode = BlendMode.plus;
@@ -52,6 +53,13 @@ class Background extends Component with HasGameReference<CurveShotGame> {
     ..blendMode = BlendMode.plus;
   Size _size = Size.zero;
   int _hueStep = -1;
+
+  /// The striped sun and its soft glow, drawn once into an image: the glow
+  /// is a wide blur, far too costly to redraw every frame for something
+  /// that never moves. Remade when the palette, size or quality changes.
+  Image? _sunImage;
+  Offset _sunAt = Offset.zero;
+  bool? _sunHq;
 
   final Float64List _farX = Float64List(_buildings);
   final Float64List _farW = Float64List(_buildings);
@@ -98,6 +106,47 @@ class Background extends Component with HasGameReference<CurveShotGame> {
     super.onGameResize(size);
     _size = Size(size.x, size.y);
     _hueStep = -1;
+  }
+
+  @override
+  void onRemove() {
+    _sunImage?.dispose();
+    _sunImage = null;
+    super.onRemove();
+  }
+
+  /// Bakes the sun for the current palette into [_sunImage].
+  void _bakeSun(bool hq) {
+    _sunHq = hq;
+    final h = _size.height;
+    final horizonY = h * _horizonFrac;
+    final sunR = h * 0.26;
+    final sunC = Offset(_size.width * 0.72, horizonY - sunR * 0.55);
+    // Room for the glow's blur around the disc.
+    final reach = sunR * 1.1 + 120;
+    final box = Rect.fromCircle(center: sunC, radius: reach);
+    final recorder = PictureRecorder();
+    final c = Canvas(recorder)..translate(-box.left, -box.top);
+    if (hq) c.drawCircle(sunC, sunR * 1.1, _sunGlow);
+    c
+      ..save()
+      ..clipRect(Rect.fromLTRB(box.left, box.top, box.right, horizonY))
+      ..drawCircle(sunC, sunR, _sun);
+    // Dark slits across the lower half of the sun.
+    for (var i = 0; i < 6; i++) {
+      final y = sunC.dy + sunR * (0.05 + i * 0.12);
+      final th = sunR * (0.02 + i * 0.013);
+      c.drawRect(Rect.fromLTRB(box.left, y, box.right, y + th), _skyNear);
+    }
+    c.restore();
+    final picture = recorder.endRecording();
+    _sunImage?.dispose();
+    _sunImage = picture.toImageSync(
+      box.width.ceil().clamp(1, 4096),
+      box.height.ceil().clamp(1, 4096),
+    );
+    picture.dispose();
+    _sunAt = box.topLeft;
   }
 
   static Color _shift(Color c, double degrees) {
@@ -157,14 +206,19 @@ class Background extends Component with HasGameReference<CurveShotGame> {
   void render(Canvas canvas) {
     if (_size.isEmpty) return;
     final step = game.run.milestones;
-    if (step != _hueStep) _applyPalette(step);
+    final hq = game.highQuality;
+    if (step != _hueStep) {
+      _applyPalette(step);
+      _bakeSun(hq);
+    } else if (hq != _sunHq) {
+      _bakeSun(hq);
+    }
     canvas.drawRect(Offset.zero & _size, _gradient);
 
     final zoom = game.camera.viewfinder.zoom;
     final w = _size.width;
     final h = _size.height;
     final camX = game.viewLeft;
-    final hq = game.highQuality;
 
     _star.color = Palette.white.withValues(alpha: 0.35);
     final starShift = camX * 0.04 * zoom;
@@ -186,20 +240,8 @@ class Background extends Component with HasGameReference<CurveShotGame> {
     }
 
     // Striped retro sun sitting on the horizon, far away, so it stays put.
-    final sunR = h * 0.26;
-    final sunC = Offset(w * 0.72, horizonY - sunR * 0.55);
-    if (hq) canvas.drawCircle(sunC, sunR * 1.1, _sunGlow);
-    canvas
-      ..save()
-      ..clipRect(Rect.fromLTRB(0, 0, w, horizonY))
-      ..drawCircle(sunC, sunR, _sun);
-    // Dark slits across the lower half of the sun.
-    for (var i = 0; i < 6; i++) {
-      final y = sunC.dy + sunR * (0.05 + i * 0.12);
-      final th = sunR * (0.02 + i * 0.013);
-      canvas.drawRect(Rect.fromLTRB(0, y, w, y + th), _skyNear);
-    }
-    canvas.restore();
+    final sun = _sunImage;
+    if (sun != null) canvas.drawImage(sun, _sunAt, _plain);
 
     _skyline(canvas, _farX, _farW, _farH, 0.1, horizonY, zoom, _skyFar, hq);
     _skyline(

@@ -140,7 +140,20 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
       appVersion: appVersion,
       bulletColor: widget.game.settings.bulletColor,
     );
-    final rank = await ref.read(leaderboardProvider.notifier).add(entry);
+    final int rank;
+    try {
+      rank = await ref.read(leaderboardProvider.notifier).add(entry);
+    } on Object {
+      // Storage failed: say so and let them try again, rather than leave
+      // the screen stuck on saving.
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = 'Could not save. Try again';
+        });
+      }
+      return;
+    }
     final all = ref.read(leaderboardProvider).value ?? const [];
     final today = boardEntries(all, BoardView.today, limit: 1 << 30);
     if (!mounted) return;
@@ -187,21 +200,40 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
       child: ColoredBox(
         color: Palette.night.withValues(alpha: 0.88),
         child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 900),
-                child: _saved == null ? _entryView() : _resultView(),
-              ),
-            ),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              // A phone held sideways is too short for the summary above
+              // a full keyboard: put them side by side and fit the lot on
+              // screen, so OK is never below the fold.
+              final short = box.maxHeight < 560 && box.maxWidth > box.maxHeight;
+              if (_saved == null && short) {
+                return Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: _entryView(wide: true),
+                    ),
+                  ),
+                );
+              }
+              return Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 900),
+                    child: _saved == null ? _entryView() : _resultView(),
+                  ),
+                ),
+              );
+            },
           ),
         ),
       ),
     );
   }
 
-  Widget _stats() {
+  Widget _stats({bool compact = false}) {
     final run = widget.game.run;
     final s = run.scoring;
     Widget stat(String label, String value, Color color) => Padding(
@@ -226,7 +258,7 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
     );
     return Column(
       children: [
-        RollingScore(score: s.score, countFrom: 0, fontSize: 76),
+        RollingScore(score: s.score, countFrom: 0, fontSize: compact ? 60 : 76),
         Wrap(
           alignment: WrapAlignment.center,
           children: [
@@ -241,87 +273,110 @@ class _GameOverOverlayState extends ConsumerState<GameOverOverlay> {
     );
   }
 
-  Widget _entryView() {
+  Widget _entryView({bool wide = false}) {
+    final summary = <Widget>[
+      Text(
+        'RUN OVER',
+        style: TextStyle(
+          fontSize: 40,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 4,
+          color: Palette.white,
+          shadows: neonShadows(Palette.magenta),
+        ),
+      ),
+      _stats(compact: wide),
+    ];
+    final entry = <Widget>[
+      Text(
+        'ENTER YOUR NAME',
+        style: TextStyle(
+          fontSize: 20,
+          letterSpacing: 3,
+          fontWeight: FontWeight.w800,
+          color: Palette.cyan,
+          shadows: neonShadows(Palette.cyan, strength: 0.4),
+        ),
+      ),
+      const SizedBox(height: 8),
+      Container(
+        width: 520,
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+        decoration: ShapeDecoration(
+          color: Palette.navy,
+          shape: BeveledRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(
+              color: _error == null ? Palette.cyan : Palette.danger,
+              width: 2,
+            ),
+          ),
+          shadows: [
+            BoxShadow(
+              color: (_error == null ? Palette.cyan : Palette.danger)
+                  .withValues(alpha: 0.2),
+              blurRadius: 14,
+            ),
+          ],
+        ),
+        child: Text(
+          _name.isEmpty ? '_' : '${_name}_',
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 36,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 4,
+            color: Palette.white,
+          ),
+        ),
+      ),
+      SizedBox(
+        height: 30,
+        child: _error == null
+            ? Text(
+                '${_name.length}/${NameRules.maxLength}',
+                style: const TextStyle(fontSize: 16, color: Palette.muted),
+              )
+            : Text(
+                _error!,
+                style: const TextStyle(fontSize: 18, color: Palette.danger),
+              ),
+      ),
+      OnScreenKeyboard(
+        onKey: _type,
+        onBackspace: _backspace,
+        onDone: () => unawaited(_save()),
+      ),
+    ];
     return Focus(
       focusNode: _focus,
       autofocus: true,
       onKeyEvent: _onKey,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'RUN OVER',
-            style: TextStyle(
-              fontSize: 40,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 4,
-              color: Palette.white,
-              shadows: neonShadows(Palette.magenta),
-            ),
-          ),
-          _stats(),
-          const SizedBox(height: 16),
-          Text(
-            'ENTER YOUR NAME',
-            style: TextStyle(
-              fontSize: 20,
-              letterSpacing: 3,
-              fontWeight: FontWeight.w800,
-              color: Palette.cyan,
-              shadows: neonShadows(Palette.cyan, strength: 0.4),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            width: 520,
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
-            decoration: ShapeDecoration(
-              color: Palette.navy,
-              shape: BeveledRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(
-                  color: _error == null ? Palette.cyan : Palette.danger,
-                  width: 2,
+      child: wide
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 360,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: summary,
+                  ),
                 ),
-              ),
-              shadows: [
-                BoxShadow(
-                  color: (_error == null ? Palette.cyan : Palette.danger)
-                      .withValues(alpha: 0.2),
-                  blurRadius: 14,
+                const SizedBox(width: 28),
+                SizedBox(
+                  width: 600,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: entry,
+                  ),
                 ),
               ],
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [...summary, const SizedBox(height: 16), ...entry],
             ),
-            child: Text(
-              _name.isEmpty ? '_' : '${_name}_',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 36,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 4,
-                color: Palette.white,
-              ),
-            ),
-          ),
-          SizedBox(
-            height: 30,
-            child: _error == null
-                ? Text(
-                    '${_name.length}/${NameRules.maxLength}',
-                    style: const TextStyle(fontSize: 16, color: Palette.muted),
-                  )
-                : Text(
-                    _error!,
-                    style: const TextStyle(fontSize: 18, color: Palette.danger),
-                  ),
-          ),
-          OnScreenKeyboard(
-            onKey: _type,
-            onBackspace: _backspace,
-            onDone: () => unawaited(_save()),
-          ),
-        ],
-      ),
     );
   }
 
