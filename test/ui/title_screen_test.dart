@@ -14,7 +14,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: testOverrides(board: board),
-        child: const CurveShotApp(),
+        child: const CurveShotApp(splash: false),
       ),
     );
     // The attract-mode game never settles, so pump a few frames instead.

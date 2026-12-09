@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Launch splash: night navy background with the app icon foreground in the centre. -->
+<!-- Pure black, the background of the WRTeam Games intro that
+     follows (lib/wrteam_intro/studio_intro.dart). -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <color android:color="#FF070418" />
-    </item>
-    <item>
+    <item android:drawable="@android:color/black" />
+
+    <!-- You can insert your own image assets here -->
+    <!-- <item>
         <bitmap
             android:gravity="center"
-            android:src="@drawable/ic_launcher_foreground" />
-    </item>
+            android:src="@mipmap/launch_image" />
+    </item> -->
 </layer-list>

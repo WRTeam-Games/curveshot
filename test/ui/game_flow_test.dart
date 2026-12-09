@@ -29,7 +29,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: testOverrides(board: board),
-        child: const CurveShotApp(),
+        child: const CurveShotApp(splash: false),
       ),
     );
     await _frames(tester, 5);

@@ -8,6 +8,8 @@ import 'package:curveshot/ui/screens/leaderboard_screen.dart';
 import 'package:curveshot/ui/screens/settings_screen.dart';
 import 'package:curveshot/ui/screens/staff_screen.dart';
 import 'package:curveshot/ui/screens/title_screen.dart';
+import 'package:curveshot/ui/widgets/game_splash.dart';
+import 'package:curveshot/wrteam_intro/studio_intro.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -16,7 +18,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Root widget: theme, routes and audio start-up.
 class CurveShotApp extends ConsumerStatefulWidget {
   /// Creates the app.
-  const new({super.key});
+  const new({this.splash = true, super.key});
+
+  /// Show the game's splash before the title screen. Tests turn it off.
+  final bool splash;
 
   @override
   ConsumerState<CurveShotApp> createState() => _CurveShotAppState();
@@ -56,6 +61,8 @@ class _CurveShotAppState extends ConsumerState<CurveShotApp> {
     unawaited(
       audio.start().then((_) async {
         final settings = await ref.read(settingsProvider.future);
+        // The studio intro is silent; music comes in with the game's splash.
+        await studioIntroFinished;
         audio
           ..setMusicVolume(settings.musicVolume)
           ..setSfxVolume(settings.sfxVolume)
@@ -75,6 +82,9 @@ class _CurveShotAppState extends ConsumerState<CurveShotApp> {
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       initialRoute: TitleScreen.routeName,
+      builder: (context, child) => widget.splash
+          ? GameSplash(child: child ?? const SizedBox.shrink())
+          : child ?? const SizedBox.shrink(),
       onGenerateRoute: (settings) {
         final page = switch (settings.name) {
           GameScreen.routeName => const GameScreen(),
