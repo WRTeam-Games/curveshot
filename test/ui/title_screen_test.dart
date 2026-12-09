@@ -23,7 +23,7 @@ void main() {
     }
     expect(find.text('CurveShot'), findsOneWidget);
     expect(find.text('PLAY'), findsOneWidget);
-    expect(find.text("TODAY'S TOP 5"), findsOneWidget);
+    expect(find.text('ALL-TIME TOP 5'), findsOneWidget);
     expect(find.text('ACE'), findsOneWidget);
   });
 }

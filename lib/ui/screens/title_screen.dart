@@ -18,9 +18,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The attract screen: the game plays itself behind the logo, today's best
-/// runs invite people to play, and the menu offers Play, Leaderboard and
-/// Settings.
+/// The attract screen: the game plays itself behind the logo, the best
+/// runs of all time invite people to play, and the menu offers Play,
+/// Leaderboard and Settings.
 ///
 /// Staff menu: hold the logo for 3 seconds, or press Ctrl+Shift+S.
 class TitleScreen extends ConsumerStatefulWidget {
@@ -86,10 +86,7 @@ class _TitleScreenState extends ConsumerState<TitleScreen> {
   @override
   Widget build(BuildContext context) {
     final all = ref.watch(leaderboardProvider).value ?? const [];
-    final today = boardEntries(all, BoardView.today, limit: 5);
-    final top = today.isEmpty
-        ? boardEntries(all, BoardView.allTime, limit: 5)
-        : today;
+    final top = boardEntries(all, BoardView.allTime, limit: 5);
     return Scaffold(
       body: Stack(
         children: [
@@ -128,7 +125,7 @@ class _TitleScreenState extends ConsumerState<TitleScreen> {
             child: LayoutBuilder(
               builder: (context, box) {
                 final menu = FocusTraversalGroup(child: _menu());
-                final board = _board(top, isToday: today.isNotEmpty);
+                final board = _board(top);
                 if (box.maxWidth >= box.maxHeight) {
                   // Landscape: menu and board side by side, scaled down
                   // as one piece on short screens (a phone held sideways).
@@ -223,7 +220,7 @@ class _TitleScreenState extends ConsumerState<TitleScreen> {
     );
   }
 
-  Widget _board(List<dynamic> entries, {required bool isToday}) {
+  Widget _board(List<dynamic> entries) {
     return Container(
       width: 420,
       padding: const EdgeInsets.all(16),
@@ -242,7 +239,7 @@ class _TitleScreenState extends ConsumerState<TitleScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            isToday ? "TODAY'S TOP 5" : 'TOP 5',
+            'ALL-TIME TOP 5',
             style: TextStyle(
               fontSize: 26,
               fontWeight: FontWeight.w900,
