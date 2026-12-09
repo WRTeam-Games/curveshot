@@ -47,6 +47,15 @@ const double _nameEnd = 0.70;
 const double _taglineStart = 0.66;
 const double _taglineEnd = 0.86;
 
+/// The trail's glow: wide faint strokes stacked under the line, each
+/// (width in line widths, strength). Soft enough to pass for a blur.
+const List<(double, double)> _glowPasses = [
+  (4.4, 0.07),
+  (3.2, 0.11),
+  (2.2, 0.18),
+  (1.5, 0.28),
+];
+
 class _GameSplashState extends ConsumerState<GameSplash>
     with TickerProviderStateMixin {
   late final AnimationController _anim = AnimationController(
@@ -153,12 +162,44 @@ class _GameSplashState extends ConsumerState<GameSplash>
   }
 }
 
-/// The splash's layout and widgets for one frame.
+/// The splash's widgets. Built once per screen size: every frame after
+/// that only moves, scales and fades them, and repaints the scene behind,
+/// so nothing is laid out again mid-animation.
 class _SplashScene extends StatelessWidget {
-  const new({required this.anim, required this.scene});
+  new({required this.anim, required this.scene})
+    : _emblemIn = CurvedAnimation(
+        parent: anim,
+        curve: const Interval(_impact - 0.02, _impact + 0.05),
+      ),
+      _emblemPop = Tween<double>(begin: 0.55, end: 1).animate(
+        CurvedAnimation(
+          parent: anim,
+          curve: const Interval(
+            _impact - 0.02,
+            _impact + 0.16,
+            curve: Curves.elasticOut,
+          ),
+        ),
+      ),
+      _nameIn = CurvedAnimation(
+        parent: anim,
+        curve: const Interval(_nameStart, _nameEnd, curve: Curves.easeOutCubic),
+      ),
+      _taglineIn = CurvedAnimation(
+        parent: anim,
+        curve: const Interval(
+          _taglineStart,
+          _taglineEnd,
+          curve: Curves.easeOut,
+        ),
+      );
 
   final Animation<double> anim;
   final _Scene scene;
+  final Animation<double> _emblemIn;
+  final Animation<double> _emblemPop;
+  final Animation<double> _nameIn;
+  final Animation<double> _taglineIn;
 
   @override
   Widget build(BuildContext context) {
@@ -171,102 +212,83 @@ class _SplashScene extends StatelessWidget {
         color: Palette.night,
         child: LayoutBuilder(
           builder: (context, box) {
-            final size = box.biggest;
-            final layout = _Layout(size);
-            return AnimatedBuilder(
-              animation: anim,
-              builder: (context, _) {
-                final t = anim.value;
-                return Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    CustomPaint(painter: _ScenePainter(scene, t, layout)),
-                    _emblem(layout, t),
-                    _name(layout, t),
-                    _tagline(layout, t),
-                  ],
-                );
-              },
+            final l = _Layout(box.biggest);
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                RepaintBoundary(
+                  child: CustomPaint(painter: _ScenePainter(scene, anim, l)),
+                ),
+                Positioned(
+                  left: l.center.dx - l.emblem / 2,
+                  top: l.center.dy - l.emblem / 2,
+                  width: l.emblem,
+                  height: l.emblem,
+                  child: RepaintBoundary(
+                    child: FadeTransition(
+                      opacity: _emblemIn,
+                      child: ScaleTransition(
+                        scale: _emblemPop,
+                        child: const Image(
+                          image: AssetImage(GameSplash.emblem),
+                          excludeFromSemantics: true,
+                          gaplessPlayback: true,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: l.nameTop,
+                  child: RepaintBoundary(
+                    child: FadeTransition(
+                      opacity: _nameIn,
+                      child: SlideTransition(
+                        position: Tween(
+                          begin: const Offset(0, 0.25),
+                          end: Offset.zero,
+                        ).animate(_nameIn),
+                        child: Center(
+                          child: SizedBox(
+                            width: l.size.width * 0.9,
+                            child: NeonTitle(fontSize: l.nameSize),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: l.taglineTop,
+                  child: RepaintBoundary(
+                    child: FadeTransition(
+                      opacity: _taglineIn,
+                      child: Text(
+                        'TAP TO FLIP GRAVITY',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: l.taglineSize,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: l.taglineSize * 0.6,
+                          color: Palette.white.withValues(alpha: 0.82),
+                          shadows: [
+                            Shadow(
+                              color: Palette.cyan.withValues(alpha: 0.6),
+                              blurRadius: 10,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             );
           },
-        ),
-      ),
-    );
-  }
-
-  Widget _emblem(_Layout l, double t) {
-    final pop = _ease(t, _impact - 0.02, _impact + 0.16);
-    if (pop <= 0) return const SizedBox.shrink();
-    final scale = 0.55 + 0.45 * Curves.elasticOut.transform(pop);
-    // A slow float once it has landed, so the card never sits dead still.
-    final bob = math.sin(t * math.pi * 2) * l.emblem * 0.012;
-    return Positioned(
-      left: l.center.dx - l.emblem / 2,
-      top: l.center.dy - l.emblem / 2 + bob,
-      width: l.emblem,
-      height: l.emblem,
-      child: Opacity(
-        opacity: _ease(t, _impact - 0.02, _impact + 0.05),
-        child: Transform.scale(
-          scale: scale,
-          child: const Image(
-            image: AssetImage(GameSplash.emblem),
-            excludeFromSemantics: true,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _name(_Layout l, double t) {
-    final k = _ease(t, _nameStart, _nameEnd, Curves.easeOutCubic);
-    if (k <= 0) return const SizedBox.shrink();
-    final blur = 14 * (1 - k);
-    return Positioned(
-      left: 0,
-      right: 0,
-      top: l.nameTop + 18 * (1 - k),
-      child: Opacity(
-        opacity: k,
-        child: ImageFiltered(
-          imageFilter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur * 0.4),
-          enabled: blur > 0.3,
-          child: Center(
-            child: SizedBox(
-              width: l.size.width * 0.9,
-              child: NeonTitle(fontSize: l.nameSize, animate: k >= 1),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _tagline(_Layout l, double t) {
-    final k = _ease(t, _taglineStart, _taglineEnd, Curves.easeOut);
-    if (k <= 0) return const SizedBox.shrink();
-    return Positioned(
-      left: 0,
-      right: 0,
-      top: l.taglineTop,
-      child: Opacity(
-        opacity: k,
-        child: Text(
-          'TAP TO FLIP GRAVITY',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: l.taglineSize,
-            fontWeight: FontWeight.w700,
-            // Letters draw together as it appears.
-            letterSpacing: l.taglineSize * (0.55 + 0.5 * (1 - k)),
-            color: Palette.white.withValues(alpha: 0.82),
-            shadows: [
-              Shadow(
-                color: Palette.cyan.withValues(alpha: 0.6),
-                blurRadius: 10,
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -302,8 +324,7 @@ class _Scene {
   final Paint stroke = Paint()..style = PaintingStyle.stroke;
   final Paint glow = Paint()
     ..style = PaintingStyle.stroke
-    ..strokeCap = StrokeCap.round
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14);
+    ..strokeCap = StrokeCap.round;
   final Paint core = Paint()
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round;
@@ -363,11 +384,14 @@ class _Scene {
 }
 
 class _ScenePainter extends CustomPainter {
-  new(this.scene, this.t, this.layout);
+  new(this.scene, this.anim, this.layout) : super(repaint: anim);
 
   final _Scene scene;
-  final double t;
+  final Animation<double> anim;
   final _Layout layout;
+
+  /// Where the animation is, 0 to 1, for the frame being painted.
+  double get t => anim.value;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -492,18 +516,23 @@ class _ScenePainter extends CustomPainter {
       ],
       const [0, 0.45, 1],
     );
-    scene.glow
-      ..strokeWidth = w * 2.6
-      ..shader = shader;
+    // The glow: two wide, faint strokes under the line rather than a blur,
+    // which is far cheaper to draw every frame (a paint's alpha dims its
+    // shader).
+    scene.glow.shader = shader;
     scene.core
       ..strokeWidth = w * 0.7
       ..shader = ui.Gradient.linear(from, to, [
         Palette.white.withValues(alpha: 0),
         Palette.white.withValues(alpha: 0.95 * fade),
       ]);
-    canvas
-      ..drawPath(seg, scene.glow)
-      ..drawPath(seg, scene.core);
+    for (final (width, alpha) in _glowPasses) {
+      scene.glow
+        ..strokeWidth = w * width
+        ..color = Color.fromRGBO(255, 255, 255, alpha);
+      canvas.drawPath(seg, scene.glow);
+    }
+    canvas.drawPath(seg, scene.core);
     scene.glow.shader = null;
     scene.core.shader = null;
 
@@ -577,8 +606,7 @@ class _ScenePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ScenePainter old) =>
-      old.t != t || old.layout.size != layout.size;
+  bool shouldRepaint(_ScenePainter old) => old.layout.size != layout.size;
 }
 
 /// 0 before [start], 1 after [end], [curve] in between.
