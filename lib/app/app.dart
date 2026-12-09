@@ -30,9 +30,16 @@ class CurveShotApp extends ConsumerStatefulWidget {
 class _CurveShotAppState extends ConsumerState<CurveShotApp> {
   bool _audioStarted = false;
 
+  /// Hushes the music while the app or browser tab is out of sight.
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(
+      onHide: () => ref.read(audioServiceProvider).setHidden(hidden: true),
+      onShow: () => ref.read(audioServiceProvider).setHidden(hidden: false),
+    );
     // Browsers only allow audio after a user gesture, so on web the engine
     // starts on the first tap or key press. Elsewhere it starts right away.
     if (kIsWeb) {
@@ -44,6 +51,7 @@ class _CurveShotAppState extends ConsumerState<CurveShotApp> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     HardwareKeyboard.instance.removeHandler(_onKey);
     super.dispose();
   }

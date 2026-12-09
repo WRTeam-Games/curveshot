@@ -82,6 +82,9 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
   /// True once the run has ended. Drives hiding the HUD.
   final ValueNotifier<bool> runOver = ValueNotifier(false);
 
+  /// True while the pause menu is up, so the HUD can step aside for it.
+  final ValueNotifier<bool> pausedMenu = ValueNotifier(false);
+
   /// Debug overlay values, refreshed a few times a second.
   final ValueNotifier<DebugStats> debugStats = ValueNotifier(
     const DebugStats(),
@@ -116,12 +119,19 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
   int _autoPressed = -1;
   final Set<int> _autoFlips = {};
   bool _reportedOver = false;
+
+  /// Counts down to showing the game-over screen; negative when not due.
+  double _overIn = -1;
   double _hudTimer = 0;
   double _debugTimer = 0;
   double _fps = 60;
   double _trauma = 0;
   double _shakeTime = 0;
   bool _paused = false;
+
+  /// Held by an overlay (tutorial, bullet picker): stopped, and Esc / P
+  /// must not resume it behind that overlay.
+  bool _held = false;
   bool _launched = false;
 
   /// Current settings.
@@ -146,8 +156,15 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
   Color get trailTailColor =>
       bulletColor == Palette.magenta ? Palette.cyan : Palette.magenta;
 
-  /// True on High graphics quality.
-  bool get highQuality => _settings.quality == GraphicsQuality.high;
+  /// True on High graphics quality, unless the device couldn't keep up.
+  bool get highQuality =>
+      !_autoLow && _settings.quality == GraphicsQuality.high;
+
+  /// Dropped to Low graphics for this game after a long run of slow
+  /// frames: the glows are the costliest drawing, and a smooth game beats
+  /// a pretty, stuttering one.
+  bool _autoLow = false;
+  double _slowFor = 0;
 
   /// True while paused or held.
   bool get isPaused => _paused;
@@ -188,6 +205,7 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
     _autoFlips.clear();
     _autoPressed = -1;
     _reportedOver = false;
+    _overIn = -1;
     runOver.value = false;
     _launched = false;
     _trauma = 0;
@@ -201,10 +219,11 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
 
   /// Pauses the sim and shows the pause overlay.
   void pause() {
-    if (_paused || run.isOver || autopilot) return;
+    if (_paused || _held || run.isOver || autopilot) return;
     _paused = true;
     audio.setScrape(on: false);
     overlays.add(pauseOverlay);
+    pausedMenu.value = true;
   }
 
   /// Resumes after [pause].
@@ -214,10 +233,12 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
     clock.reset();
     _frames.reset();
     overlays.remove(pauseOverlay);
+    pausedMenu.value = false;
   }
 
   /// Holds the sim without showing the pause overlay (tutorial).
   void hold({required bool on}) {
+    _held = on;
     _paused = on;
     if (!on) clock.reset();
   }
@@ -231,8 +252,13 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
   @override
   void update(double dt) {
     if (dt > 0) _fps = lerpDouble(_fps, 1 / dt, 0.05);
+    _watchFrameRate(dt);
     final frame = _frames.smooth(dt);
     if (!_paused) _simulate(frame);
+    if (_overIn >= 0) {
+      _overIn -= dt;
+      if (_overIn < 0) _showRunOver();
+    }
     _updateCamera(frame);
     _updateHud(frame);
     _updateDebug(dt);
@@ -267,14 +293,27 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
       audio.setScrape(on: false);
       if (autopilot) {
         restart();
+      } else if (run.end == RunEnd.quit) {
+        _showRunOver();
       } else {
-        overlays.add(runOverOverlay);
-        runOver.value = true;
-        onRunOver?.call();
+        _overIn = GameTuning.runOverDelay;
       }
     }
     // Attract mode loops after a while so the title stays lively.
     if (autopilot && run.distanceMeters > 900) restart();
+  }
+
+  void _watchFrameRate(double dt) {
+    if (_autoLow || _paused || dt <= 0 || dt > 0.25) return;
+    _slowFor = _fps < GameTuning.autoLowFps ? _slowFor + dt : 0;
+    if (_slowFor > GameTuning.autoLowAfter) _autoLow = true;
+  }
+
+  void _showRunOver() {
+    _overIn = -1;
+    overlays.add(runOverOverlay);
+    runOver.value = true;
+    onRunOver?.call();
   }
 
   void _autopilotInput() {
@@ -472,7 +511,6 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
       meters: run.bestDistance.floor(),
       score: s.score,
       combo: s.combo,
-      comboFraction: (s.comboFraction * 20).round() / 20,
     );
     if (next != hud.value) hud.value = next;
   }
@@ -523,7 +561,9 @@ class CurveShotGame extends FlameGame with TapCallbacks, KeyboardEvents {
     KeyEvent event,
     Set<LogicalKeyboardKey> keysPressed,
   ) {
-    if (event is! KeyDownEvent || run.isOver) return KeyEventResult.ignored;
+    if (event is! KeyDownEvent || run.isOver || _held) {
+      return KeyEventResult.ignored;
+    }
     final key = event.logicalKey;
     if (kDebugMode && key == LogicalKeyboardKey.keyG) {
       showSafePath = !showSafePath;
@@ -559,7 +599,6 @@ class HudData {
     this.meters = 0,
     this.score = 0,
     this.combo = 1,
-    this.comboFraction = 0,
   });
 
   /// Shields left.
@@ -571,11 +610,10 @@ class HudData {
   /// Current score.
   final int score;
 
-  /// Combo multiplier.
+  /// Combo multiplier. The combo ring reads the time left live from the
+  /// game, so it is not here: that would rebuild the HUD many times a
+  /// second.
   final int combo;
-
-  /// Combo time left, 0 to 1, in 5 % steps.
-  final double comboFraction;
 
   @override
   bool operator ==(Object other) =>
@@ -583,11 +621,10 @@ class HudData {
       other.shields == shields &&
       other.meters == meters &&
       other.score == score &&
-      other.combo == combo &&
-      other.comboFraction == comboFraction;
+      other.combo == combo;
 
   @override
-  int get hashCode => Object.hash(shields, meters, score, combo, comboFraction);
+  int get hashCode => Object.hash(shields, meters, score, combo);
 }
 
 /// Values for the debug overlay.

@@ -20,6 +20,26 @@ void main() {
     expect(NameRules.validate('5H1T'), isNotNull);
     expect(NameRules.validate('f u c k'), isNotNull);
     expect(NameRules.validate('CLASSIC'), isNull);
+    expect(NameRules.validate('SHITHEAD'), isNotNull);
+    expect(NameRules.validate('BIG DICK'), isNotNull);
+    expect(NameRules.validate('S3XY'), isNotNull);
+    expect(NameRules.validate('fckboy'), isNotNull);
+  });
+
+  test('real names that contain a short rude word are allowed', () {
+    for (final name in [
+      'SHITAL',
+      'ARSENAL',
+      'HANCOCK',
+      'ESSEX',
+      'DICKSON',
+      'PAKIZA',
+      'SPICER',
+      'GRAPE',
+      'CUMMINGS',
+    ]) {
+      expect(NameRules.validate(name), isNull, reason: name);
+    }
   });
 
   test('clean trims and collapses spaces', () {

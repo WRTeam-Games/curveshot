@@ -155,11 +155,15 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               ),
             ),
             const Positioned.fill(child: PortraitFrame()),
-            // The HUD hides the moment the run ends.
-            ValueListenableBuilder<bool>(
-              valueListenable: _game.runOver,
-              builder: (context, over, _) => Offstage(
-                offstage: over,
+            // The HUD hides the moment the run ends, and steps aside for
+            // the pause menu (its own pause button would do nothing there).
+            ListenableBuilder(
+              listenable: Listenable.merge([_game.runOver, _game.pausedMenu]),
+              builder: (context, child) => Offstage(
+                offstage: _game.runOver.value || _game.pausedMenu.value,
+                child: child,
+              ),
+              child: RepaintBoundary(
                 child: Hud(key: ValueKey('hud$_runId'), game: _game),
               ),
             ),

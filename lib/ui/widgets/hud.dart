@@ -76,7 +76,11 @@ class Hud extends StatelessWidget {
             child: _Combo(game: game, data: data),
           ),
           const Spacer(),
-          IgnorePointer(child: RollingScore(score: data.score)),
+          // Its own layer: the counter repaints on every gain without
+          // dragging the rest of the HUD along.
+          IgnorePointer(
+            child: RepaintBoundary(child: RollingScore(score: data.score)),
+          ),
           const Spacer(),
           IgnorePointer(child: _Shields(count: data.shields)),
         ],

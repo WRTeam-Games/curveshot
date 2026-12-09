@@ -68,11 +68,18 @@ class _TitleScreenState extends ConsumerState<TitleScreen> {
 
   void _openStaff() {
     if (ModalRoute.of(context)?.isCurrent ?? false) {
-      Navigator.of(context).pushNamed(StaffScreen.routeName);
+      unawaited(_go(StaffScreen.routeName));
     }
   }
 
-  void _go(String route) => Navigator.of(context).pushNamed(route);
+  /// Opens [route], with the attract game paused while it is covered:
+  /// Flame's loop is not stopped by the route below being hidden, so it
+  /// would otherwise run a second full sim under every real run.
+  Future<void> _go(String route) async {
+    _attract.pauseEngine();
+    await Navigator.of(context).pushNamed(route);
+    if (mounted) _attract.resumeEngine();
+  }
 
   void _play() {
     // On a phone browser, Play doubles as the gesture that allows going
@@ -80,11 +87,17 @@ class _TitleScreenState extends ConsumerState<TitleScreen> {
     if (Fullscreen.touchBrowser) {
       unawaited(Fullscreen.enter(lockLandscape: true));
     }
-    _go(GameScreen.routeName);
+    unawaited(_go(GameScreen.routeName));
   }
 
   @override
   Widget build(BuildContext context) {
+    // The attract game was made before settings loaded: keep it in step
+    // (reduce motion, graphics quality).
+    ref.listen(settingsProvider, (_, next) {
+      final s = next.value;
+      if (s != null) _attract.settings = s;
+    });
     final all = ref.watch(leaderboardProvider).value ?? const [];
     final top = boardEntries(all, BoardView.allTime, limit: 5);
     return Scaffold(

@@ -50,10 +50,12 @@ class SettingsScreen extends ConsumerWidget {
             trailing: percent(s.musicVolume),
             control: Slider(
               value: s.musicVolume,
+              // Saved once, when the drag ends, not on every tick.
               onChanged: (v) {
                 audio.setMusicVolume(v);
-                set((s) => s.copyWith(musicVolume: v));
+                notifier.preview((s) => s.copyWith(musicVolume: v));
               },
+              onChangeEnd: (v) => set((s) => s.copyWith(musicVolume: v)),
             ),
           ),
           SettingRow(
@@ -65,9 +67,12 @@ class SettingsScreen extends ConsumerWidget {
               value: s.sfxVolume,
               onChanged: (v) {
                 audio.setSfxVolume(v);
-                set((s) => s.copyWith(sfxVolume: v));
+                notifier.preview((s) => s.copyWith(sfxVolume: v));
               },
-              onChangeEnd: (_) => audio.play(Sfx.uiClick),
+              onChangeEnd: (v) {
+                set((s) => s.copyWith(sfxVolume: v));
+                audio.play(Sfx.uiClick);
+              },
             ),
           ),
         ],

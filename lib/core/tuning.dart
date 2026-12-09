@@ -18,6 +18,19 @@ abstract final class GameTuning {
   /// Maximum number of fixed steps run in a single frame.
   static const int maxStepsPerFrame = 12;
 
+  /// Seconds between losing the last shield and the game-over screen: the
+  /// crash lands, and taps or flip keys still being mashed die away
+  /// instead of typing into the name entry. Ending the run from the pause
+  /// menu shows it at once.
+  static const double runOverDelay = 0.8;
+
+  /// Below this smoothed frame rate the game is struggling ...
+  static const double autoLowFps = 45;
+
+  /// ... and after this many seconds of it, it drops to Low graphics for
+  /// the rest of the session (the saved setting is left alone).
+  static const double autoLowAfter = 3;
+
   // ---------------------------------------------------------------------------
   // World
   // ---------------------------------------------------------------------------

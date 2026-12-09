@@ -33,7 +33,7 @@ void main() {
     game.run.scoring
       ..combo = 3
       ..comboTimer = GameTuning.comboWindow / 2;
-    game.hud.value = const HudData(combo: 3, comboFraction: 0.5);
+    game.hud.value = const HudData(combo: 3);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
     expect(find.text('x3'), findsOneWidget);

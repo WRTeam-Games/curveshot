@@ -14,7 +14,6 @@ class ScreenFlash extends Component with HasGameReference<CurveShotGame> {
   double _damage = 0;
   double _milestone = 0;
   final Paint _vignette = Paint();
-  final Paint _layer = Paint();
   final Paint _wash = Paint()..blendMode = BlendMode.plus;
   Size _shaderSize = Size.zero;
 
@@ -46,11 +45,10 @@ class ScreenFlash extends Component with HasGameReference<CurveShotGame> {
     }
     final rect = Offset.zero & size;
     if (_damage > 0) {
-      _layer.color = Color.fromRGBO(255, 255, 255, _damage.clamp(0, 1));
-      canvas
-        ..saveLayer(rect, _layer)
-        ..drawRect(rect, _vignette)
-        ..restore();
+      // A paint's alpha scales its shader, so the vignette fades without
+      // an offscreen layer (which would cost a full-screen pass on a hit).
+      _vignette.color = Color.fromRGBO(255, 255, 255, _damage.clamp(0, 1));
+      canvas.drawRect(rect, _vignette);
     }
     if (_milestone > 0) {
       _wash.color = Palette.gold.withValues(alpha: _milestone * 0.22);

@@ -2,6 +2,7 @@ import 'package:curveshot/app/palette.dart';
 import 'package:curveshot/app/theme.dart';
 import 'package:curveshot/ui/widgets/neon_button.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// The first-run tutorial: four numbered tips on one screen, all the same
 /// size, sliding in one after another. Tap anywhere or press Start to
@@ -60,6 +61,9 @@ const List<_TipData> _tips = [
 
 class _TutorialOverlayState extends State<TutorialOverlay>
     with SingleTickerProviderStateMixin {
+  /// Takes the keyboard from the game widget, so Enter or Space starts.
+  final FocusNode _focus = FocusNode(debugLabel: 'tutorial');
+
   late final AnimationController _intro = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 900),
@@ -77,7 +81,28 @@ class _TutorialOverlayState extends State<TutorialOverlay>
   }
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
+  }
+
+  KeyEventResult _onKey(FocusNode _, KeyEvent e) {
+    if (e is! KeyDownEvent) return KeyEventResult.ignored;
+    final k = e.logicalKey;
+    if (k == LogicalKeyboardKey.enter ||
+        k == LogicalKeyboardKey.space ||
+        k == LogicalKeyboardKey.gameButtonA) {
+      widget.onDone();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
   void dispose() {
+    _focus.dispose();
     _intro.dispose();
     super.dispose();
   }
@@ -86,64 +111,68 @@ class _TutorialOverlayState extends State<TutorialOverlay>
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final tall = size.height > size.width;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: widget.onDone,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            radius: 1.1,
-            colors: [
-              Palette.navy.withValues(alpha: 0.82),
-              Palette.night.withValues(alpha: 0.94),
-            ],
+    return Focus(
+      focusNode: _focus,
+      onKeyEvent: _onKey,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onDone,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              radius: 1.1,
+              colors: [
+                Palette.navy.withValues(alpha: 0.82),
+                Palette.night.withValues(alpha: 0.94),
+              ],
+            ),
           ),
-        ),
-        child: Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _Reveal(animation: _intro, start: 0, child: _heading()),
-                  const SizedBox(height: 32),
-                  // Four in a row on a wide screen, two by two upright.
-                  if (tall)
-                    Column(
-                      children: [
-                        _row(0, 2),
-                        const SizedBox(height: _gap),
-                        _row(2, 4),
-                      ],
-                    )
-                  else
-                    _row(0, 4),
-                  const SizedBox(height: 36),
-                  _Reveal(
-                    animation: _intro,
-                    start: 0.55,
-                    child: Column(
-                      children: [
-                        NeonButton(
-                          label: 'Start',
-                          autofocus: true,
-                          onPressed: widget.onDone,
-                        ),
-                        const SizedBox(height: 14),
-                        Text(
-                          'or tap anywhere',
-                          style: TextStyle(
-                            fontSize: 16,
-                            letterSpacing: 2,
-                            color: Palette.muted.withValues(alpha: 0.9),
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _Reveal(animation: _intro, start: 0, child: _heading()),
+                    const SizedBox(height: 32),
+                    // Four in a row on a wide screen, two by two upright.
+                    if (tall)
+                      Column(
+                        children: [
+                          _row(0, 2),
+                          const SizedBox(height: _gap),
+                          _row(2, 4),
+                        ],
+                      )
+                    else
+                      _row(0, 4),
+                    const SizedBox(height: 36),
+                    _Reveal(
+                      animation: _intro,
+                      start: 0.55,
+                      child: Column(
+                        children: [
+                          NeonButton(
+                            label: 'Start',
+                            autofocus: true,
+                            onPressed: widget.onDone,
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 14),
+                          Text(
+                            'or tap anywhere',
+                            style: TextStyle(
+                              fontSize: 16,
+                              letterSpacing: 2,
+                              color: Palette.muted.withValues(alpha: 0.9),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

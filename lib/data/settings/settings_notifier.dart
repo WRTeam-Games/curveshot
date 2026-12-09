@@ -60,6 +60,11 @@ class SettingsNotifier extends AsyncNotifier<GameSettings> {
   /// Current value, or defaults while loading.
   GameSettings get current => state.value ?? const GameSettings();
 
+  /// Applies [edit] without saving: for a slider while it is dragged.
+  /// Follow it with [change] when the drag ends.
+  void preview(GameSettings Function(GameSettings) edit) =>
+      state = AsyncData(edit(current));
+
   /// Applies [change] and saves.
   Future<void> change(GameSettings Function(GameSettings) edit) async {
     final next = edit(current);

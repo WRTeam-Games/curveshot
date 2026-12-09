@@ -48,6 +48,11 @@ class _BulletPickOverlayState extends State<BulletPickOverlay>
       if (s == AnimationStatus.completed) _pick(_index);
     });
     _clock.forward();
+    // The game widget holds keyboard focus, so `autofocus` alone never
+    // moves it here. Take it once the overlay is on screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_done) _focus.requestFocus();
+    });
   }
 
   @override

@@ -76,6 +76,10 @@ abstract interface class AudioService {
   /// Effects volume from 0 to 1.
   void setSfxVolume(double value);
 
+  /// Silences the looping sounds while the app or tab is hidden, and brings
+  /// the music back when it returns.
+  void setHidden({required bool hidden});
+
   /// Releases the engine.
   void dispose();
 }
@@ -103,6 +107,9 @@ class SilentAudioService implements AudioService {
 
   @override
   void setSfxVolume(double value) {}
+
+  @override
+  void setHidden({required bool hidden}) {}
 
   @override
   void dispose() {}
@@ -192,6 +199,16 @@ class SoloudAudioService implements AudioService {
 
   @override
   void setSfxVolume(double value) => _sfxVolume = value.clamp(0, 1);
+
+  @override
+  void setHidden({required bool hidden}) {
+    if (!_ready) return;
+    if (hidden) setScrape(on: false);
+    final music = _musicHandle;
+    if (music != null && _soloud.getIsValidVoiceHandle(music)) {
+      _soloud.setPause(music, hidden);
+    }
+  }
 
   @override
   void dispose() {
